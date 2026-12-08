@@ -5,8 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>SCM TaxVault - Arsip Dokumen Pajak</title>
 
-    <!-- Ikon tab: ikon arsip polos (?v= memaksa browser mengganti ikon lama yang tersimpan di cache) -->
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+    <link rel="icon" type="image/svg+xml" href="/images/arsip-symbol.svg">
 
     <!-- Font: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

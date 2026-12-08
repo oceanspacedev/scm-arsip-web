@@ -1,46 +1,36 @@
 <template>
-  <div class="min-h-screen bg-white dark:bg-[#090D16] flex flex-col items-center justify-center p-4 font-sans text-slate-800 dark:text-slate-200 transition-colors relative">
-    <!-- Top Right Theme Toggle -->
+  <div class="relative min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-[#0b1120] px-4 py-8 font-sans text-slate-800 dark:text-slate-200 transition-colors">
+    <!-- Tombol Mode Terang / Malam -->
     <div class="absolute top-4 right-4">
       <button
         type="button"
+        class="h-9 w-9 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+        :title="isDark ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Malam'"
+        :aria-label="isDark ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Malam'"
         @click="toggleDark()"
-        class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
-        :title="isDark ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'"
       >
         <Sun v-if="isDark" class="w-4 h-4 text-amber-400" />
         <Moon v-else class="w-4 h-4 text-slate-600" />
       </button>
     </div>
 
-    <!-- Main Card Container using shadcn-vue Card components -->
-    <Card
-      :class="[
-        'w-full bg-white dark:bg-[#111827] rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm transition-all my-auto',
-        isRegisterMode ? 'max-w-lg' : 'max-w-[420px]'
-      ]"
-    >
+    <Card class="w-full max-w-[460px] rounded-[14px] border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#0f172a] shadow-lg transition-colors">
       <!-- ============================================== -->
       <!-- VIEW 1: LOGIN FORM                             -->
       <!-- ============================================== -->
-      <template v-if="!isRegisterMode && !isOtpStep">
-        <!-- Card Header: Clean Title & Description (Sign Up moved to bottom) -->
-        <CardHeader class="pb-4 pt-6 px-6 sm:px-7">
-          <CardTitle class="text-xl font-semibold tracking-tight text-slate-900 dark:text-white">
-            Supply Chain Management
-          </CardTitle>
-          <CardDescription class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            {{ loginTab === 'whatsapp' ? 'Masukkan nomor WhatsApp terdaftar untuk verifikasi OTP' : 'Masukkan email dan kata sandi untuk masuk ke sistem' }}
-          </CardDescription>
-        </CardHeader>
+      <template v-if="!isOtpStep">
+        <header class="px-6 pt-8 text-center">
+          <img :src="'/images/arsip-symbol.svg'" width="64" height="64" alt="Arsip SCM" class="mx-auto size-16 rounded-2xl shadow-md shadow-blue-600/20">
+          <h1 class="mt-5 text-balance text-2xl leading-tight font-semibold tracking-tight text-slate-900 dark:text-white">Supply Chain Management</h1>
+          <p class="mt-2 text-balance text-sm leading-6 text-slate-500 dark:text-slate-300">{{ loginTab === 'password' ? 'Masuk untuk mengakses arsip dokumen pajak.' : 'Masuk menggunakan nomor WhatsApp terdaftar.' }}</p>
+        </header>
 
-        <CardContent class="px-6 sm:px-7 pb-7 space-y-4">
-
+        <CardContent class="space-y-5 px-6 pt-7 pb-8 sm:px-8">
           <!-- Error / Pending / Not Registered Alert -->
           <div
             v-if="errorMessage"
             class="p-3.5 rounded-lg border text-xs flex flex-col gap-2 animate-in fade-in duration-150"
-            :class="isPendingAlert ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900/60 text-amber-900 dark:text-amber-400' : isNotRegisteredAlert ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900/60 text-blue-950 dark:text-blue-300' : 'bg-rose-50 dark:rose-950/40 border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-400'"
+            :class="isPendingAlert ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900/60 text-amber-900 dark:text-amber-400' : isNotRegisteredAlert ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900/60 text-blue-950 dark:text-blue-300' : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-400'"
           >
             <div class="flex items-start gap-2">
               <AlertCircle class="w-4 h-4 shrink-0 mt-0.5" />
@@ -50,51 +40,45 @@
                 <p class="mt-0.5 leading-relaxed">{{ errorMessage }}</p>
               </div>
             </div>
-
-            <!-- Direct registration CTA if phone number is not registered in database -->
-            <button
-              v-if="isNotRegisteredAlert"
-              type="button"
-              class="w-full py-2 px-3 rounded-lg font-medium text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5 mt-0.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
-              @click="redirectToRegisterWithPhone"
-            >
-              <span>Registrasi Akun Baru Sekarang</span>
-              <ArrowRight class="w-3.5 h-3.5" />
-            </button>
           </div>
 
           <!-- Tab 1: Email & Password Form -->
-          <form v-if="loginTab === 'password'" @submit.prevent="handlePasswordSubmit" class="space-y-4">
+          <form v-if="loginTab === 'password'" @submit.prevent="handlePasswordSubmit" class="space-y-5">
             <!-- Email Field -->
             <div class="space-y-1.5">
-              <label class="block text-sm font-medium text-slate-900 dark:text-slate-200">
+              <label for="login-email" class="block text-sm font-medium text-slate-800 dark:text-slate-200">
                 Email
               </label>
               <input
+                id="login-email"
+                autocomplete="username"
                 v-model="email"
                 type="email"
-                placeholder="m@example.com"
+                placeholder="nama@email.com"
                 required
-                class="w-full h-10 px-3.5 text-sm rounded-lg border border-slate-300 dark:border-slate-700 focus:border-slate-400 focus:ring-1 focus:ring-slate-400 focus:outline-hidden transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                class="w-full h-12 px-4 text-base rounded-lg border border-slate-300 dark:border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25 focus:outline-hidden transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#1E293B] text-slate-900 dark:text-white"
               />
             </div>
 
             <!-- Password Field (Lupa password removed) -->
             <div class="space-y-1.5">
-              <label class="block text-sm font-medium text-slate-900 dark:text-slate-200">
+              <label for="login-password" class="block text-sm font-medium text-slate-800 dark:text-slate-200">
                 Password
               </label>
               <div class="relative">
                 <input
+                  id="login-password"
+                  autocomplete="current-password"
                   v-model="password"
                   :type="showPassword ? 'text' : 'password'"
                   placeholder="••••••••"
                   required
-                  class="w-full h-10 px-3.5 pr-10 text-sm rounded-lg border border-slate-300 dark:border-slate-700 focus:border-slate-400 focus:ring-1 focus:ring-slate-400 focus:outline-hidden transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                  class="w-full h-12 px-4 pr-11 text-base rounded-lg border border-slate-300 dark:border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25 focus:outline-hidden transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-[#1E293B] text-slate-900 dark:text-white"
                 />
                 <button
                   type="button"
                   class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer p-0.5"
+                  :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
                   @click="showPassword = !showPassword"
                 >
                   <EyeOff v-if="showPassword" class="w-4 h-4" />
@@ -105,61 +89,42 @@
 
             <!-- Remember Me -->
             <div class="flex items-center">
-              <label class="flex items-center gap-2 cursor-pointer text-xs text-slate-600 dark:text-slate-400">
+              <label class="flex items-center gap-2.5 cursor-pointer text-sm text-slate-600 dark:text-slate-400">
                 <input
                   v-model="rememberMe"
                   type="checkbox"
                   class="w-4 h-4 rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-slate-400 cursor-pointer accent-blue-600"
                 />
-                <span>Ingat saya di perangkat ini</span>
+                <span>Ingat saya</span>
               </label>
             </div>
 
-            <!-- Main Blue Button: Login -->
+            <!-- Main Blue Button: Masuk -->
             <button
               type="submit"
-              class="w-full h-10 rounded-lg font-medium text-sm transition-colors cursor-pointer flex items-center justify-center gap-2 disabled:opacity-70 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
+              class="w-full h-12 rounded-lg font-semibold text-base transition-colors cursor-pointer flex items-center justify-center gap-2 disabled:opacity-70 bg-[#1968df] hover:bg-blue-700 text-white shadow-sm"
               :disabled="isLoading"
             >
-              <span v-if="isLoading" class="w-4 h-4 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin"></span>
-              <span v-else>Login</span>
+              <span v-if="isLoading" class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+              <span v-else>Masuk</span>
             </button>
 
-            <!-- Divider: atau login dengan -->
-            <div class="relative flex items-center justify-center pt-1">
-              <div class="border-t border-slate-200 dark:border-slate-800 w-full"></div>
-              <span class="bg-white dark:bg-[#111827] px-3 text-[11px] text-slate-400 dark:text-slate-500 font-medium shrink-0">
-                atau login dengan
-              </span>
-              <div class="border-t border-slate-200 dark:border-slate-800 w-full"></div>
-            </div>
-
-            <!-- WhatsApp button with Authentic WhatsApp Icon -->
-            <button
-              type="button"
-              class="w-full h-10 px-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-200 font-medium text-xs transition-all flex items-center justify-center gap-2.5 shadow-2xs cursor-pointer group"
-              @click="loginTab = 'whatsapp'; errorMessage = ''"
-            >
-              <svg class="w-4 h-4 shrink-0 transition-transform group-hover:scale-105" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.477 2 12C2 13.82 2.484 15.522 3.327 16.991L2 22L7.151 20.697C8.583 21.523 10.237 22 12 22C17.523 22 22 17.523 22 12C22 6.477 17.523 2 12 2Z" fill="#25D366" />
-                <path fill-rule="evenodd" clip-rule="evenodd" d="M17.472 14.382C17.171 14.232 15.692 13.504 15.416 13.404C15.14 13.304 14.94 13.254 14.739 13.554C14.539 13.854 13.962 14.532 13.787 14.732C13.612 14.932 13.436 14.957 13.135 14.807C12.835 14.657 11.868 14.34 10.721 13.317C9.575 12.295 8.801 11.033 8.575 10.647C8.35 10.261 8.551 10.052 8.701 9.902C8.836 9.767 9.002 9.551 9.152 9.376C9.302 9.201 9.352 9.076 9.453 8.876C9.553 8.676 9.503 8.5 9.428 8.35C9.353 8.2 8.751 6.718 8.501 6.115C8.257 5.527 8.009 5.607 7.824 5.598C7.649 5.59 7.448 5.588 7.247 5.588C7.047 5.588 6.721 5.663 6.445 5.964C6.169 6.264 5.392 6.992 5.392 8.472C5.392 9.952 6.47 11.382 6.621 11.583C6.772 11.783 8.743 14.823 11.762 16.128C12.48 16.438 13.041 16.624 13.478 16.763C14.2 16.993 14.856 16.96 15.375 16.883C15.953 16.796 17.155 16.156 17.406 15.454C17.657 14.752 17.657 14.151 17.582 14.025C17.506 13.899 17.306 13.824 17.005 13.674" fill="white" />
-              </svg>
-              <span>WhatsApp</span>
-            </button>
           </form>
 
           <!-- Tab 2: WhatsApp OTP Form -->
-          <form v-else @submit.prevent="handleWhatsAppSubmit" class="space-y-4">
+          <form v-else @submit.prevent="handleWhatsAppSubmit" class="space-y-5">
             <div class="space-y-1.5">
-              <label class="block text-sm font-medium text-slate-900 dark:text-slate-200">
+              <label for="login-identifier" class="block text-sm font-medium text-slate-800 dark:text-slate-200">
                 Nomor WhatsApp / Email Terdaftar
               </label>
               <input
+                id="login-identifier"
+                autocomplete="username"
                 v-model="identifier"
                 type="text"
                 placeholder="Contoh: 081224290502"
                 required
-                class="w-full h-10 px-3.5 text-sm rounded-lg border border-slate-300 dark:border-slate-700 focus:border-slate-400 focus:ring-1 focus:ring-slate-400 focus:outline-hidden transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 font-mono bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                class="w-full h-12 px-4 text-base rounded-lg border border-slate-300 dark:border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25 focus:outline-hidden transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 font-mono bg-white dark:bg-[#1E293B] text-slate-900 dark:text-white"
               />
               <p class="text-xs text-slate-500 dark:text-slate-400">
                 Kode verifikasi OTP 6-digit akan dikirimkan ke WhatsApp Anda.
@@ -168,51 +133,38 @@
 
             <button
               type="submit"
-              class="w-full h-10 rounded-lg font-medium text-sm transition-colors cursor-pointer flex items-center justify-center gap-2 disabled:opacity-70 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
+              class="w-full h-12 rounded-lg font-semibold text-base transition-colors cursor-pointer flex items-center justify-center gap-2 disabled:opacity-70 bg-[#1968df] hover:bg-blue-700 text-white shadow-sm"
               :disabled="isLoading"
             >
-              <span v-if="isLoading" class="w-4 h-4 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin"></span>
+              <span v-if="isLoading" class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
               <span v-else>Kirim Kode OTP</span>
             </button>
 
-            <!-- Divider: atau login dengan -->
-            <div class="relative flex items-center justify-center pt-1">
-              <div class="border-t border-slate-200 dark:border-slate-800 w-full"></div>
-              <span class="bg-white dark:bg-[#111827] px-3 text-[11px] text-slate-400 dark:text-slate-500 font-medium shrink-0">
-                atau login dengan
-              </span>
-              <div class="border-t border-slate-200 dark:border-slate-800 w-full"></div>
-            </div>
-
-            <!-- Email & Sandi button -->
-            <button
-              type="button"
-              class="w-full h-10 px-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-slate-700 dark:text-slate-200 font-medium text-xs transition-all flex items-center justify-center gap-2 shadow-2xs cursor-pointer group"
-              @click="loginTab = 'password'; errorMessage = ''"
-            >
-              <Mail class="w-4 h-4 text-slate-500 dark:text-slate-400" />
-              <span>Email & Kata Sandi</span>
-            </button>
           </form>
-        </CardContent>
 
-        <!-- Card Footer: Sign Up moved to bottom -->
-        <CardFooter class="px-6 sm:px-7 pb-6 pt-3 flex items-center justify-center border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
-          <span>Belum punya akun?</span>
+          <div class="flex items-center gap-4 text-sm text-slate-400 dark:text-slate-500">
+            <span class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></span>atau<span class="h-px flex-1 bg-slate-200 dark:bg-slate-800"></span>
+          </div>
           <button
             type="button"
-            class="ml-1.5 font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:underline cursor-pointer transition-colors"
-            @click="goToRegister"
+            :disabled="isLoading"
+            class="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-transparent text-base font-semibold text-slate-800 dark:text-white hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors disabled:opacity-70"
+            @click="loginTab = loginTab === 'password' ? 'whatsapp' : 'password'; errorMessage = ''"
           >
-            Registrasi sekarang
+            <svg v-if="loginTab === 'password'" aria-hidden="true" class="size-5 text-emerald-600 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M21 11.6a9 9 0 0 1-13.5 7.8L3 20.8l1.3-4.5A9 9 0 1 1 21 11.6Z"/>
+              <path fill="currentColor" stroke="none" d="M8.5 6.8c-.8 0-1.4.9-1.3 1.9.2 2.9 4.2 6.9 7.4 7.3 1 .1 2-.6 2.1-1.4l.1-.8-2.6-1.3-.9 1c-1.4-.6-2.6-1.6-3.4-3.1l.8-1-1.1-2.6z"/>
+            </svg>
+            <Mail v-else class="size-5" aria-hidden="true" />
+            {{ loginTab === 'password' ? 'Masuk dengan WhatsApp' : 'Masuk dengan email' }}
           </button>
-        </CardFooter>
+        </CardContent>
       </template>
 
       <!-- ============================================== -->
       <!-- VIEW 2: OTP VERIFICATION SCREEN (shadcn input-otp) -->
       <!-- ============================================== -->
-      <template v-else-if="!isRegisterMode && isOtpStep">
+      <template v-else-if="isOtpStep">
         <CardHeader class="pt-6 px-6 sm:px-7 pb-4">
           <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400 text-xs font-semibold mb-2 border border-blue-200 dark:border-blue-900/60 w-fit">
             <Smartphone class="w-3.5 h-3.5" />
@@ -293,214 +245,23 @@
           </div>
         </CardContent>
       </template>
-
-      <!-- ============================================== -->
-      <!-- VIEW 3: REGISTRATION FORM                       -->
-      <!-- ============================================== -->
-      <template v-else-if="isRegisterMode">
-        <CardHeader class="pb-4 pt-6 px-6 sm:px-7">
-          <CardTitle class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-            Formulir Pendaftaran
-          </CardTitle>
-          <CardDescription class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Lengkapi data Anda untuk pengajuan akun baru
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent class="px-6 sm:px-7 pb-7">
-          <!-- Register Success State -->
-          <div v-if="registerSuccess" class="space-y-5 text-center py-2">
-            <div class="w-12 h-12 rounded-full bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/60 flex items-center justify-center mx-auto">
-              <Check class="w-6 h-6 stroke-[2.5]" />
-            </div>
-
-            <div class="space-y-1.5">
-              <h3 class="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-                Pendaftaran Berhasil Diajukan
-              </h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
-                Pengajuan akun Anda telah tersimpan dan menunggu persetujuan Administrator SCM.
-              </p>
-            </div>
-
-            <div class="bg-slate-50 dark:bg-slate-900/60 rounded-lg p-3.5 border border-slate-200 dark:border-slate-800 text-xs space-y-2 text-left max-w-sm mx-auto">
-              <div class="flex items-center justify-between">
-                <span class="text-slate-400 dark:text-slate-500">Nama</span>
-                <span class="font-semibold text-slate-900 dark:text-white">{{ registeredData.name }}</span>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="text-slate-400 dark:text-slate-500">Email</span>
-                <span class="font-mono text-slate-800 dark:text-slate-200">{{ registeredData.email }}</span>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="text-slate-400 dark:text-slate-500">Role Diajukan</span>
-                <span class="font-medium text-slate-800 dark:text-slate-200">{{ registeredData.role }}</span>
-              </div>
-              <div class="flex items-center justify-between pt-1.5 border-t border-slate-200 dark:border-slate-800">
-                <span class="text-slate-400 dark:text-slate-500">Status</span>
-                <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
-                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                  <span>Menunggu ACC Admin</span>
-                </span>
-              </div>
-            </div>
-
-            <div class="pt-2 max-w-sm mx-auto">
-              <button
-                type="button"
-                class="w-full h-10 rounded-lg font-medium text-sm transition-colors cursor-pointer bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
-                @click="backToLoginForm"
-              >
-                Kembali ke Halaman Login
-              </button>
-            </div>
-          </div>
-
-          <!-- Registration Form Fields -->
-          <form v-else @submit.prevent="handleRegisterSubmit" class="space-y-3.5">
-            <div
-              v-if="errorMessage"
-              class="p-3 bg-rose-50 dark:bg-rose-950/40 rounded-lg border border-rose-200 dark:border-rose-900/60 text-xs text-rose-700 dark:text-rose-400 flex items-center gap-2"
-            >
-              <AlertCircle class="w-4 h-4 shrink-0" />
-              <span>{{ errorMessage }}</span>
-            </div>
-
-            <div class="space-y-1">
-              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Nama Lengkap <span class="text-rose-500">*</span>
-              </label>
-              <input
-                v-model="regForm.name"
-                type="text"
-                placeholder="Nama sesuai identitas kantor"
-                required
-                class="w-full h-9 px-3 text-xs rounded-lg border border-slate-300 dark:border-slate-700 focus:border-slate-400 focus:ring-1 focus:ring-slate-400 focus:outline-hidden transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
-              />
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="space-y-1">
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Nomor WhatsApp <span class="text-rose-500">*</span>
-                </label>
-                <input
-                  v-model="regForm.phone"
-                  type="text"
-                  placeholder="Contoh: 081234567890"
-                  required
-                  class="w-full h-9 px-3 text-xs rounded-lg border border-slate-300 dark:border-slate-700 focus:border-slate-400 focus:ring-1 focus:ring-slate-400 focus:outline-hidden transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 font-mono bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
-                />
-              </div>
-
-              <div class="space-y-1">
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Alamat Email <span class="text-rose-500">*</span>
-                </label>
-                <input
-                  v-model="regForm.email"
-                  type="email"
-                  placeholder="nama@perusahaan.com"
-                  required
-                  class="w-full h-9 px-3 text-xs rounded-lg border border-slate-300 dark:border-slate-700 focus:border-slate-400 focus:ring-1 focus:ring-slate-400 focus:outline-hidden transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
-                />
-              </div>
-            </div>
-
-            <div class="space-y-1">
-              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Pengajuan Jabatan / Role <span class="text-rose-500">*</span>
-              </label>
-              <select
-                v-model="regForm.role"
-                required
-                class="w-full h-9 px-3 text-xs rounded-lg border border-slate-300 dark:border-slate-700 focus:border-slate-400 focus:ring-1 focus:ring-slate-400 focus:outline-hidden transition-all bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-medium"
-              >
-                <option value="Staff Gudang">Staff Gudang</option>
-                <option value="Staff Finance">Staff Finance</option>
-                <option value="Staff SCM">Staff SCM</option>
-              </select>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="space-y-1">
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Kata Sandi <span class="text-rose-500">*</span>
-                </label>
-                <input
-                  v-model="regForm.password"
-                  type="password"
-                  placeholder="Minimal 6 karakter"
-                  required
-                  minlength="6"
-                  class="w-full h-9 px-3 text-xs rounded-lg border border-slate-300 dark:border-slate-700 focus:border-slate-400 focus:ring-1 focus:ring-slate-400 focus:outline-hidden transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
-                />
-              </div>
-
-              <div class="space-y-1">
-                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Konfirmasi Kata Sandi <span class="text-rose-500">*</span>
-                </label>
-                <input
-                  v-model="regForm.passwordConfirmation"
-                  type="password"
-                  placeholder="Ketik ulang kata sandi"
-                  required
-                  minlength="6"
-                  class="w-full h-9 px-3 text-xs rounded-lg border border-slate-300 dark:border-slate-700 focus:border-slate-400 focus:ring-1 focus:ring-slate-400 focus:outline-hidden transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
-                />
-              </div>
-            </div>
-
-            <div class="p-2.5 rounded-lg bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-900/60 text-[11px] text-blue-950 dark:text-blue-300 flex items-start gap-2">
-              <AlertCircle class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
-              <span>
-                Akun baru akan diverifikasi oleh Administrator sebelum dapat login ke sistem.
-              </span>
-            </div>
-
-            <button
-              type="submit"
-              class="w-full h-10 rounded-lg font-medium text-sm transition-colors cursor-pointer flex items-center justify-center gap-2 disabled:opacity-70 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
-              :disabled="isLoading"
-            >
-              <span v-if="isLoading" class="w-4 h-4 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin"></span>
-              <span v-else>Daftar Sekarang</span>
-            </button>
-          </form>
-        </CardContent>
-
-        <!-- Registration Card Footer: Login link at bottom -->
-        <CardFooter v-if="!registerSuccess" class="px-6 sm:px-7 pb-6 pt-3 flex items-center justify-center border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
-          <span>Sudah memiliki akun?</span>
-          <button
-            type="button"
-            class="ml-1.5 font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:underline cursor-pointer transition-colors"
-            @click="backToLoginForm"
-          >
-            Masuk sekarang
-          </button>
-        </CardFooter>
-      </template>
     </Card>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch } from 'vue';
-import { useRouter, useRoute } from 'vue-router';
+import { ref, computed } from 'vue';
+import { useRouter } from 'vue-router';
 import { useDark, useToggle } from '@vueuse/core';
 import {
-  Check,
   AlertCircle,
   Eye,
   EyeOff,
   ArrowLeft,
-  ArrowRight,
   Smartphone,
+  Mail,
   Sun,
   Moon,
-  Mail,
 } from 'lucide-vue-next';
 import {
   Card,
@@ -508,7 +269,6 @@ import {
   CardTitle,
   CardDescription,
   CardContent,
-  CardFooter,
 } from '@/components/ui/card';
 import {
   InputOTP,
@@ -519,18 +279,18 @@ import {
 import { useTaxStore } from '../store/taxStore';
 
 const isDark = useDark({
-  storageKey: 'scm_taxvault_theme',
+  selector: 'html',
+  attribute: 'class',
   valueDark: 'dark',
-  valueLight: ''
+  valueLight: '',
+  storageKey: 'scm_taxvault_theme',
 });
 const toggleDark = useToggle(isDark);
 
 const router = useRouter();
-const route = useRoute();
 const store = useTaxStore();
 
 // Navigation states
-const isRegisterMode = ref(route.name === 'register' || route.query.mode === 'register');
 const loginTab = ref('password'); // 'password' | 'whatsapp'
 const isOtpStep = ref(false);
 
@@ -552,24 +312,6 @@ const errorMessage = ref('');
 const isPendingAlert = ref(false);
 const isNotRegisteredAlert = ref(false);
 
-// Registration form
-const registerSuccess = ref(false);
-const registeredData = ref({
-  name: '',
-  email: '',
-  phone: '',
-  role: ''
-});
-
-const regForm = reactive({
-  name: '',
-  phone: '',
-  email: '',
-  role: 'Staff Gudang',
-  password: '',
-  passwordConfirmation: ''
-});
-
 const maskedPhone = computed(() => {
   if (!targetPhone.value) return 'WhatsApp Anda';
   const clean = String(targetPhone.value);
@@ -577,25 +319,11 @@ const maskedPhone = computed(() => {
   return clean.slice(0, 4) + '****' + clean.slice(-4);
 });
 
-watch(() => route.path, () => {
-  isRegisterMode.value = route.name === 'register' || route.query.mode === 'register';
-  errorMessage.value = '';
-});
-
-function goToRegister() {
-  isRegisterMode.value = true;
-  errorMessage.value = '';
-  registerSuccess.value = false;
-  router.push('/register').catch(() => {});
-}
-
 function backToLoginForm() {
-  isRegisterMode.value = false;
   isOtpStep.value = false;
   errorMessage.value = '';
   isPendingAlert.value = false;
   isNotRegisteredAlert.value = false;
-  router.push('/login').catch(() => {});
 }
 
 function handleForgotPassword() {
@@ -655,15 +383,7 @@ async function handleWhatsAppSubmit() {
   }
 }
 
-function redirectToRegisterWithPhone() {
-  const cleanPhone = (identifier.value || '').trim();
-  if (cleanPhone) {
-    regForm.phone = cleanPhone;
-  }
-  isNotRegisteredAlert.value = false;
-  errorMessage.value = '';
-  goToRegister();
-}
+// Handler for Tab 2 (WhatsApp/Email OTP)
 
 // Handler for OTP Verification
 async function handleOtpVerify() {
@@ -723,49 +443,5 @@ function startCooldown() {
       clearInterval(cooldownTimer);
     }
   }, 1000);
-}
-
-// Registration Submit Handler
-async function handleRegisterSubmit() {
-  errorMessage.value = '';
-
-  if (regForm.password !== regForm.passwordConfirmation) {
-    errorMessage.value = 'Kata Sandi dan Konfirmasi Kata Sandi tidak cocok.';
-    return;
-  }
-
-  if (regForm.password.length < 6) {
-    errorMessage.value = 'Kata Sandi minimal 6 karakter.';
-    return;
-  }
-
-  isLoading.value = true;
-
-  try {
-    const res = await store.registerUser({
-      name: regForm.name,
-      email: regForm.email,
-      phone: regForm.phone,
-      role: regForm.role,
-      password: regForm.password
-    });
-
-    isLoading.value = false;
-
-    if (res.success) {
-      registeredData.value = {
-        name: regForm.name,
-        email: regForm.email,
-        phone: regForm.phone,
-        role: regForm.role
-      };
-      registerSuccess.value = true;
-    } else {
-      errorMessage.value = res.message || 'Gagal melakukan pendaftaran akun.';
-    }
-  } catch (e) {
-    isLoading.value = false;
-    errorMessage.value = 'Terjadi kesalahan sistem saat melakukan pendaftaran.';
-  }
 }
 </script>

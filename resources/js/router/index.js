@@ -18,9 +18,7 @@ const routes = [
     },
     {
         path: '/register',
-        name: 'register',
-        component: LoginView,
-        meta: { title: 'Daftar Akun - SCM TaxVault', public: true }
+        redirect: '/login'
     },
     {
         path: '/',
