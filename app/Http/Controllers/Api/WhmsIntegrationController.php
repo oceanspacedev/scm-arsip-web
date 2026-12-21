@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\DocumentUploadLog;
 use App\Models\Program;
 use App\Models\ProgramDocument;
+use App\Services\ProgramDocumentStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,6 +20,206 @@ use Illuminate\Support\Str;
  */
 class WhmsIntegrationController extends Controller
 {
+    private const PO_PHOTO_SLOTS = [
+        'foto_do' => ['slot' => 'do', 'label' => 'Foto DO'],
+        'foto_resi' => ['slot' => 'resi', 'label' => 'Foto Resi'],
+        'foto_penerimaan' => ['slot' => 'penerimaan', 'label' => 'Foto Penerimaan'],
+    ];
+
+    /**
+     * Daftar PO di SCM Arsip untuk pencarian/autocomplete di menu Purchase Order WMS.
+     * Termasuk program yang kode gudangnya masih kosong selama memiliki No. PO/SJ.
+     */
+    public function purchaseOrders(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'kode_gudang' => ['nullable', 'string', 'max:50'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:500'],
+        ]);
+
+        $query = Program::query()
+            ->whereNotNull('po_sj_number')
+            ->whereRaw("TRIM(po_sj_number) != ''");
+
+        if (filled($validated['kode_gudang'] ?? null)) {
+            $this->forWarehouse($query, $validated['kode_gudang']);
+        }
+
+        $search = trim((string) ($validated['q'] ?? ''));
+        if ($search !== '') {
+            $like = '%'.mb_strtolower($search).'%';
+            $query->where(function (Builder $inner) use ($like): void {
+                $inner->whereRaw('LOWER(po_sj_number) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(title) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(supplier) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(COALESCE(company_name, \'\')) LIKE ?', [$like]);
+            });
+        }
+
+        $limit = (int) ($validated['limit'] ?? 50);
+
+        $purchaseOrders = $query
+            ->withCount(['documents as memo_count' => fn (Builder $q) => $q->where('type', 'memo')])
+            ->withExists(['documents as has_memo' => fn (Builder $q) => $q->where('type', 'memo')])
+            ->orderByDesc('created_at')
+            ->limit($limit)
+            ->get([
+                'id',
+                'po_sj_number',
+                'title',
+                'supplier',
+                'company_name',
+                'kode_gudang',
+                'brand',
+                'category',
+                'total_amount',
+                'status',
+                'created_at',
+            ])
+            ->sortBy('has_memo')
+            ->values();
+
+        return response()->json([
+            'success' => true,
+            'purchase_orders' => $purchaseOrders,
+        ]);
+    }
+
+    /**
+     * Terima hingga 3 foto penerimaan dari menu Purchase Order WMS (Foto DO, Foto Resi, Foto Penerimaan).
+     * Semuanya disimpan ke kartu Memo/DO (type = 'memo') pada program tujuan.
+     */
+    public function storePurchaseOrderDocuments(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'program_id' => ['nullable', 'string', 'required_without:po_sj_number'],
+            'po_sj_number' => ['nullable', 'string', 'max:100', 'required_without:program_id'],
+            'kode_gudang' => ['nullable', 'string', 'max:50'],
+            'purchase_order_id' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/'],
+            'uploaded_by' => ['nullable', 'string', 'max:100'],
+            'replace' => ['nullable', 'in:true,false,1,0'],
+            'foto_do' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:15360'],
+            'foto_resi' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:15360'],
+            'foto_penerimaan' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:15360'],
+        ]);
+
+        $uploadedFiles = array_filter(
+            array_map(fn (string $field) => $request->file($field), array_keys(self::PO_PHOTO_SLOTS)),
+        );
+
+        if ($uploadedFiles === []) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Minimal satu file wajib dikirim (foto_do, foto_resi, atau foto_penerimaan).',
+            ], 422);
+        }
+
+        $resolved = $this->resolvePurchaseOrderProgram($validated);
+        if ($resolved instanceof JsonResponse) {
+            return $resolved;
+        }
+        $program = $resolved;
+
+        $replace = $request->boolean('replace');
+        $uploadedBy = filled($validated['uploaded_by'] ?? null) ? trim($validated['uploaded_by']) : 'WHMS';
+        $safePoLabel = $this->safeFilenamePart($program->po_sj_number ?: $program->id);
+
+        $results = [];
+        $hasCreated = false;
+
+        foreach (self::PO_PHOTO_SLOTS as $field => $meta) {
+            if (! $request->hasFile($field)) {
+                continue;
+            }
+
+            $documentId = 'whms-po-'.$validated['purchase_order_id'].'-'.$meta['slot'];
+            $existing = ProgramDocument::find($documentId);
+
+            if ($existing && ! $replace) {
+                $results[] = [
+                    'slot' => $meta['slot'],
+                    'label' => $meta['label'],
+                    'document_id' => $existing->id,
+                    'file_name' => $existing->file_name,
+                    'file_url' => $existing->file_url,
+                    'status' => 'existing',
+                ];
+                continue;
+            }
+
+            $file = $request->file($field);
+            $extension = $file->extension() === 'jpeg' ? 'jpg' : $file->extension();
+            $displayName = "{$meta['label']} - {$safePoLabel}.{$extension}";
+            $stored = ProgramDocumentStorage::store($file, (string) $program->id);
+
+            if ($existing) {
+                $oldPath = $existing->file_path;
+                $existing->update([
+                    'program_id' => $program->id,
+                    'type' => 'memo',
+                    'file_name' => $displayName,
+                    'file_size' => $stored['size'],
+                    'file_path' => $stored['path'],
+                    'uploaded_at' => Carbon::now(),
+                ]);
+                if ($oldPath && $oldPath !== $stored['path']) {
+                    ProgramDocumentStorage::delete($oldPath);
+                }
+                $document = $existing->fresh();
+                $slotStatus = 'replaced';
+                $logReason = "Update {$meta['label']} dari WMS (Purchase Order)";
+            } else {
+                $document = ProgramDocument::create([
+                    'id' => $documentId,
+                    'program_id' => $program->id,
+                    'type' => 'memo',
+                    'file_name' => $displayName,
+                    'file_size' => $stored['size'],
+                    'file_path' => $stored['path'],
+                    'uploaded_at' => Carbon::now(),
+                ]);
+                $hasCreated = true;
+                $slotStatus = 'created';
+                $logReason = "Upload {$meta['label']} dari WMS (Purchase Order)";
+            }
+
+            DocumentUploadLog::create([
+                'program_id' => $program->id,
+                'document_id' => $document->id,
+                'file_name' => $document->file_name,
+                'document_type' => 'mou',
+                'source' => DocumentUploadLog::SOURCE_WHMS,
+                'status' => 'matched',
+                'reason' => $logReason,
+                'number' => $program->po_sj_number,
+                'uploaded_by' => $uploadedBy,
+            ]);
+
+            $results[] = [
+                'slot' => $meta['slot'],
+                'label' => $meta['label'],
+                'document_id' => $document->id,
+                'file_name' => $document->file_name,
+                'file_url' => $document->file_url,
+                'status' => $slotStatus,
+            ];
+        }
+
+        if ($program->documents()->distinct()->count('type') >= 3) {
+            $program->update(['status' => 'Lengkap']);
+        }
+
+        return response()->json([
+            'success' => true,
+            'program_id' => $program->id,
+            'po_sj_number' => $program->po_sj_number,
+            'supplier' => $program->supplier,
+            'program_status' => $program->fresh()->status,
+            'documents' => $results,
+        ], $hasCreated ? 201 : 200);
+    }
+
     /**
      * Daftar program (PO/SJ) milik satu kode gudang, atau semua gudang jika kode_gudang tidak dikirim
      * (dipakai admin WHMS untuk upload banyak Memo/DO sekaligus ke berbagai gudang).
@@ -113,6 +314,80 @@ class WhmsIntegrationController extends Controller
             'document_id' => $document->id,
             'file_url' => $document->file_url,
         ], $document->wasRecentlyCreated ? 201 : 200);
+    }
+
+    /**
+     * Cari program tujuan untuk dokumen Purchase Order WMS berdasarkan program_id (diutamakan)
+     * atau po_sj_number. Validasi kode_gudang hanya dijalankan bila keduanya terisi.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function resolvePurchaseOrderProgram(array $validated): Program|JsonResponse
+    {
+        if (filled($validated['program_id'] ?? null)) {
+            $program = Program::find($validated['program_id']);
+
+            if (! $program) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Program/PO tidak ditemukan di SCM Arsip.',
+                ], 404);
+            }
+
+            if (filled($validated['kode_gudang'] ?? null) && filled($program->kode_gudang)) {
+                if (mb_strtolower(trim($program->kode_gudang)) !== mb_strtolower(trim($validated['kode_gudang']))) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Kode gudang tidak sesuai dengan Program/PO ini.',
+                    ], 404);
+                }
+            }
+
+            return $program;
+        }
+
+        $poNumber = mb_strtolower(trim((string) $validated['po_sj_number']));
+        $query = Program::query()->whereRaw('LOWER(TRIM(po_sj_number)) = ?', [$poNumber]);
+
+        if (filled($validated['kode_gudang'] ?? null)) {
+            $this->forWarehouse($query, $validated['kode_gudang']);
+        }
+
+        $matches = $query->limit(5)->get();
+
+        if ($matches->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Program dengan No. PO/SJ tersebut tidak ditemukan di SCM Arsip.',
+            ], 404);
+        }
+
+        if ($matches->count() > 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ditemukan lebih dari satu program dengan No. PO/SJ tersebut. Kirim program_id untuk memastikan tujuan.',
+                'candidates' => $matches->map(fn (Program $p) => [
+                    'id' => $p->id,
+                    'po_sj_number' => $p->po_sj_number,
+                    'title' => $p->title,
+                    'supplier' => $p->supplier,
+                    'company_name' => $p->company_name,
+                    'kode_gudang' => $p->kode_gudang,
+                ])->values(),
+            ], 422);
+        }
+
+        return $matches->first();
+    }
+
+    /**
+     * Bersihkan karakter yang tidak aman untuk nama file (mis. "/" pada nomor PO).
+     */
+    private function safeFilenamePart(string $value): string
+    {
+        $clean = trim(preg_replace('/[\\\\\/:*?"<>|]+/', '-', $value) ?? '');
+
+        return $clean !== '' ? $clean : 'PO';
     }
 
     /**

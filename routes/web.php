@@ -71,6 +71,10 @@ Route::prefix('api')->group(function () {
     Route::prefix('integrations/whms')->middleware(EnsureWhmsIntegrationToken::class)->group(function () {
         Route::get('/programs', [WhmsIntegrationController::class, 'programs']);
         Route::post('/documents', [WhmsIntegrationController::class, 'storeDocument']);
+
+        // Khusus menu Purchase Order di WMS: cari No. PO (otomatis dapat supplier) & upload 3 foto ke Memo/DO
+        Route::get('/purchase-orders', [WhmsIntegrationController::class, 'purchaseOrders']);
+        Route::post('/purchase-orders/documents', [WhmsIntegrationController::class, 'storePurchaseOrderDocuments']);
     });
 });
 
