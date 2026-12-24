@@ -51,6 +51,17 @@ class Program extends Model
     }
 
     /**
+     * Setelah dokumen dihapus atau dipindah ke program lain: kembali "Perlu Tindakan"
+     * bila Invoice, Faktur Pajak, dan Memo/DO tidak lagi lengkap.
+     */
+    public function markIncompleteIfDocumentsMissing(): void
+    {
+        if ($this->documents()->distinct()->count('type') < 3) {
+            $this->update(['status' => 'Perlu Tindakan']);
+        }
+    }
+
+    /**
      * Kunci duplikasi arsip: Company + No. PO + Category, tanpa membedakan huruf besar/kecil
      * dan spasi di tepi. Null jika No. PO kosong, karena data tanpa PO tidak bisa dicek duplikasinya.
      */

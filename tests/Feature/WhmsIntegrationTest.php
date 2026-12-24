@@ -120,38 +120,55 @@ class WhmsIntegrationTest extends TestCase
         $this->postJson('/api/integrations/whms/purchase-orders/documents', [])->assertStatus(401);
     }
 
-    public function test_lists_purchase_orders_with_supplier_and_supports_search_even_without_warehouse_code()
+    public function test_lists_only_purchase_orders_newest_first_without_tax_fields()
     {
-        $withMemo = $this->makeProgram('PRG-1', 'GDG-BDG-01', '2609000804');
-        $withMemo->update(['supplier' => 'PT. ARIS KEEP GOING', 'title' => 'Program Dealer C100i', 'total_amount' => 162030000]);
-        $this->makeDocument($withMemo, 'memo');
+        $older = $this->makeProgram('PRG-1', 'GDG-BDG-01', '2609000804', 'PURCHASE ORDER', now()->subDays(2));
+        $older->update([
+            'supplier' => 'PT. ARIS KEEP GOING',
+            'title' => 'Program Dealer C100i',
+            'total_amount' => 162030000,
+            'npwp' => '01.234.567.8-901.000',
+            'dpp_amount' => 145972973,
+            'ppn_amount' => 16057027,
+            'invoice_no' => 'INV/2026/001',
+        ]);
+        $this->makeDocument($older, 'memo');
 
-        $noWarehouse = Program::create([
+        // Huruf besar/kecil dan spasi di tepi kategori diabaikan; kode gudang boleh kosong
+        $newer = Program::create([
             'id' => 'PRG-2',
             'title' => 'Program Dealer Tanpa Gudang',
             'supplier' => 'PT. SUMBER MAKMUR',
-            'po_sj_number' => '2610000999',
+            'po_sj_number' => 'PO 2610000999',
             'total_amount' => 28496937,
-            'category' => 'Marketing',
+            'category' => ' Purchase Order ',
         ]);
 
-        Program::create([
-            'id' => 'PRG-NO-PO',
-            'title' => 'Tanpa PO',
-            'supplier' => 'PT. KOSONG',
-            'category' => 'Lainnya',
-        ]);
+        // Bukan PO (rebate, price protection) dan PO tanpa nomor tidak ikut
+        $this->makeProgram('PRG-REBATE', 'GDG-BDG-01', '2609000805', 'Rebate');
+        Program::create(['id' => 'PRG-NO-PO', 'title' => 'Tanpa PO', 'supplier' => 'PT. KOSONG', 'category' => 'PURCHASE ORDER']);
 
-        // Semua PO yang punya po_sj_number ikut tampil (termasuk tanpa kode_gudang), yang belum punya Memo di atas
         $all = $this->withToken(self::TOKEN)
             ->getJson('/api/integrations/whms/purchase-orders')
             ->assertOk();
 
-        $this->assertSame([$noWarehouse->id, $withMemo->id], array_column($all->json('purchase_orders'), 'id'));
+        $this->assertSame([$newer->id, $older->id], array_column($all->json('purchase_orders'), 'id'));
+        $fields = [
+            'id', 'po_sj_number', 'title', 'supplier', 'company_name', 'kode_gudang', 'brand', 'category',
+            'total_amount', 'status', 'created_at', 'memo_count', 'has_memo',
+        ];
+        sort($fields);
+        foreach ($all->json('purchase_orders') as $row) {
+            $keys = array_keys($row);
+            sort($keys);
+            $this->assertSame($fields, $keys);
+        }
         $this->assertSame('PT. SUMBER MAKMUR', $all->json('purchase_orders.0.supplier'));
         $this->assertEquals(28496937, $all->json('purchase_orders.0.total_amount'));
         $this->assertSame(0, $all->json('purchase_orders.0.memo_count'));
+        $this->assertFalse($all->json('purchase_orders.0.has_memo'));
         $this->assertSame(1, $all->json('purchase_orders.1.memo_count'));
+        $this->assertTrue($all->json('purchase_orders.1.has_memo'));
 
         // Pencarian berdasarkan No. PO
         $byPo = $this->withToken(self::TOKEN)
@@ -171,7 +188,7 @@ class WhmsIntegrationTest extends TestCase
     public function test_stores_all_three_purchase_order_photos_into_memo_do_using_s3_when_configured()
     {
         $this->withFakeS3(function () {
-            $program = $this->makeProgram('PRG-PO-1', 'RF', '2609000804');
+            $program = $this->makeProgram('PRG-PO-1', 'RF', '2609000804', 'PURCHASE ORDER');
             $program->update(['supplier' => 'PT. ARIS KEEP GOING']);
             $this->makeDocument($program, 'invoice');
             $this->makeDocument($program, 'faktur');
@@ -213,10 +230,31 @@ class WhmsIntegrationTest extends TestCase
         });
     }
 
+    public function test_photos_of_two_deliveries_for_one_purchase_order_are_told_apart_by_do_number()
+    {
+        $this->withFakeS3(function () {
+            $program = $this->makeProgram('PRG-PO-3', 'RF', '2612000260', 'PURCHASE ORDER');
+
+            foreach (['88' => 'DLIDN26122100027', '89' => 'TMI/2612/00918'] as $id => $noDo) {
+                $this->withToken(self::TOKEN)->post('/api/integrations/whms/purchase-orders/documents', [
+                    'program_id' => $program->id,
+                    'purchase_order_id' => (string) $id,
+                    'no_do' => $noDo,
+                    'foto_do' => UploadedFile::fake()->image('do.jpg'),
+                ], ['Accept' => 'application/json'])->assertCreated();
+            }
+
+            $this->assertEqualsCanonicalizing(
+                ['Foto DO DLIDN26122100027 - 2612000260.jpg', 'Foto DO TMI-2612-00918 - 2612000260.jpg'],
+                ProgramDocument::where('program_id', $program->id)->pluck('file_name')->all(),
+            );
+        });
+    }
+
     public function test_purchase_order_photos_are_idempotent_and_can_be_replaced()
     {
         $this->withFakeS3(function () {
-            $program = $this->makeProgram('PRG-PO-2', 'RF', 'PO/2026/002');
+            $program = $this->makeProgram('PRG-PO-2', 'RF', 'PO/2026/002', 'PURCHASE ORDER');
 
             // Upload pertama
             $this->withToken(self::TOKEN)->post('/api/integrations/whms/purchase-orders/documents', [
@@ -261,7 +299,9 @@ class WhmsIntegrationTest extends TestCase
     public function test_purchase_order_upload_matches_po_number_and_rejects_ambiguous_or_empty_files()
     {
         $this->withFakeS3(function () {
-            $this->makeProgram('PRG-U1', 'RF', '2610000111');
+            $this->makeProgram('PRG-U1', 'RF', 'PO 2610000111', 'PURCHASE ORDER');
+            // Nomor sama di program yang bukan Purchase Order tidak ikut dicocokkan
+            $this->makeProgram('PRG-REBATE', 'RF', '2610000111', 'Rebate');
 
             // Tanpa file apa pun -> 422
             $this->withToken(self::TOKEN)->post('/api/integrations/whms/purchase-orders/documents', [
@@ -269,7 +309,7 @@ class WhmsIntegrationTest extends TestCase
                 'purchase_order_id' => '88',
             ], ['Accept' => 'application/json'])->assertStatus(422);
 
-            // Cocok tunggal lewat po_sj_number
+            // Cocok tunggal lewat po_sj_number: "2610000111" = "PO 2610000111"
             $this->withToken(self::TOKEN)->post('/api/integrations/whms/purchase-orders/documents', [
                 'po_sj_number' => ' 2610000111 ',
                 'purchase_order_id' => '88',
@@ -278,17 +318,74 @@ class WhmsIntegrationTest extends TestCase
                 ->assertCreated()
                 ->assertJsonPath('program_id', 'PRG-U1');
 
-            // Duplikat po_sj_number -> 422 beserta candidates
-            $this->makeProgram('PRG-U2', 'SG', '2610000111');
+            // PT MSI "PO 2610000111" dan CV Top Selular "2610000111" -> 422 beserta candidates, tidak memilih salah satu
+            $this->makeProgram('PRG-U2', 'SG', '2610000111', 'Purchase Order');
 
-            $this->withToken(self::TOKEN)->post('/api/integrations/whms/purchase-orders/documents', [
-                'po_sj_number' => '2610000111',
+            $response = $this->withToken(self::TOKEN)->post('/api/integrations/whms/purchase-orders/documents', [
+                'po_sj_number' => 'PO2610000111',
                 'purchase_order_id' => '89',
                 'foto_do' => UploadedFile::fake()->image('do.jpg'),
             ], ['Accept' => 'application/json'])
-                ->assertStatus(422)
-                ->assertJsonCount(2, 'candidates');
+                ->assertStatus(422);
+
+            $ids = array_column($response->json('candidates'), 'id');
+            sort($ids);
+            $this->assertSame(['PRG-U1', 'PRG-U2'], $ids);
+            $this->assertNull(ProgramDocument::find('whms-po-89-do'));
         });
+    }
+
+    public function test_photos_move_to_the_new_program_when_the_po_is_swapped_with_or_without_replace()
+    {
+        $this->withFakeS3(function () {
+            $wrong = $this->makeProgram('PRG-SALAH', 'RF', '2609000001', 'PURCHASE ORDER');
+            $right = $this->makeProgram('PRG-BENAR', 'RF', '2609000002', 'PURCHASE ORDER');
+            foreach ([$wrong, $right] as $program) {
+                $this->makeDocument($program, 'invoice');
+                $this->makeDocument($program, 'faktur');
+            }
+
+            $this->sendPurchaseOrderPhoto($wrong, replace: false)->assertCreated();
+            $firstPath = ProgramDocument::findOrFail('whms-po-'.self::DOC_UUID.'-do')->file_path;
+            $this->assertSame('Lengkap', $wrong->fresh()->status);
+
+            // Link yang sama di WMS kini menunjuk PO lain: foto pindah walau tanpa replace
+            $this->sendPurchaseOrderPhoto($right, replace: false)
+                ->assertOk()
+                ->assertJsonPath('documents.0.status', 'moved')
+                ->assertJsonPath('program_id', 'PRG-BENAR');
+
+            $document = ProgramDocument::findOrFail('whms-po-'.self::DOC_UUID.'-do');
+            $this->assertSame('PRG-BENAR', $document->program_id);
+            $this->assertStringStartsWith('dokumen_program/PRG-BENAR/', $document->file_path);
+            $this->assertSame('Lengkap', $right->fresh()->status);
+            $this->assertSame('Perlu Tindakan', $wrong->fresh()->status);
+            $this->assertFalse($wrong->documents()->where('type', 'memo')->exists());
+            Http::assertSent(fn ($request) => $request->method() === 'DELETE' && str_ends_with($request->url(), '/'.$firstPath));
+
+            // Berkas tetap terbuka lewat URL dokumen di program barunya
+            $this->get(parse_url($document->file_url, PHP_URL_PATH))->assertOk();
+
+            // Dengan replace pun sama
+            $this->sendPurchaseOrderPhoto($wrong, replace: true)
+                ->assertOk()
+                ->assertJsonPath('documents.0.status', 'moved');
+
+            $this->assertSame('PRG-SALAH', ProgramDocument::findOrFail('whms-po-'.self::DOC_UUID.'-do')->program_id);
+            $this->assertSame('Lengkap', $wrong->fresh()->status);
+            $this->assertSame('Perlu Tindakan', $right->fresh()->status);
+            $this->assertSame(5, ProgramDocument::count());
+        });
+    }
+
+    private function sendPurchaseOrderPhoto(Program $program, bool $replace)
+    {
+        return $this->withToken(self::TOKEN)->post('/api/integrations/whms/purchase-orders/documents', [
+            'program_id' => $program->id,
+            'purchase_order_id' => self::DOC_UUID,
+            'replace' => $replace ? '1' : '0',
+            'foto_do' => UploadedFile::fake()->image('do.jpg'),
+        ], ['Accept' => 'application/json']);
     }
 
     private function withFakeS3(callable $callback): void
@@ -335,16 +432,22 @@ class WhmsIntegrationTest extends TestCase
         ], ['Accept' => 'application/json']);
     }
 
-    private function makeProgram(string $id, string $kodeGudang, string $po): Program
+    private function makeProgram(string $id, string $kodeGudang, string $po, string $category = 'Lainnya', ?\DateTimeInterface $createdAt = null): Program
     {
-        return Program::create([
+        $program = Program::create([
             'id' => $id,
             'title' => "Program {$id}",
             'supplier' => 'PT Vendor Test',
             'kode_gudang' => $kodeGudang,
             'po_sj_number' => $po,
-            'category' => 'Lainnya',
+            'category' => $category,
         ]);
+
+        if ($createdAt) {
+            $program->forceFill(['created_at' => $createdAt])->save();
+        }
+
+        return $program;
     }
 
     private function makeDocument(Program $program, string $type): ProgramDocument

@@ -941,14 +941,10 @@ class ProgramController extends Controller
                 }
             }
 
-            $types = $program->documents()->pluck('type')->toArray();
-            if (count(array_unique($types)) < 3) {
-                $updates['status'] = 'Perlu Tindakan';
-            }
-
             if (!empty($updates)) {
                 $program->update($updates);
             }
+            $program->markIncompleteIfDocumentsMissing();
         }
 
         return response()->json([

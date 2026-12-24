@@ -12,7 +12,8 @@ function _syncSharedPpnRules(ppnRules) {
 // Storage key synced with backend
 const STORAGE_KEY = 'scm_taxvault_programs_v2';
 // v3: daftar v2 berisi dokumen yang tidak pernah terhapus di server (hapus dulu gagal sebelum request terkirim)
-const DELETED_DOCS_KEY = 'scm_deleted_doc_identifiers_v3';
+// v4: daftar v3 hanya berisi ID, jadi foto WMS yang dikirim ulang (ID sama) tetap tersembunyi
+const DELETED_DOCS_KEY = 'scm_deleted_doc_identifiers_v4';
 
 export function getDeletedDocIdentifiers() {
     try {
@@ -23,14 +24,19 @@ export function getDeletedDocIdentifiers() {
     }
 }
 
-// Hanya ID yang dicatat: tiap unggahan mendapat ID baru dari server, sedangkan nama berkas
-// boleh sama (unggah ulang). Mencatat nama berkas membuat unggahan ulang ikut tersembunyi.
-export function markDocAsDeleted(id) {
-    if (!id) return;
+// Dicatat ID dan lokasi berkasnya, bukan nama berkas: nama boleh sama (unggah ulang), dan foto dari WMS
+// yang dikirim ulang memakai ID yang sama tapi selalu disimpan sebagai berkas baru.
+function deletedDocKey(doc) {
+    return `${doc.id}|${doc.file_path || ''}`;
+}
+
+export function markDocAsDeleted(doc) {
+    if (!doc?.id) return;
     try {
         const list = getDeletedDocIdentifiers();
-        if (!list.includes(String(id))) {
-            list.push(String(id));
+        const key = deletedDocKey(doc);
+        if (!list.includes(key)) {
+            list.push(key);
             localStorage.setItem(DELETED_DOCS_KEY, JSON.stringify(list.slice(-300)));
         }
     } catch (e) {
@@ -39,8 +45,8 @@ export function markDocAsDeleted(id) {
 }
 
 function withoutDeletedDocs(documents) {
-    const deletedIds = getDeletedDocIdentifiers();
-    return (documents || []).filter(d => !(d.id && deletedIds.includes(String(d.id))));
+    const deletedKeys = getDeletedDocIdentifiers();
+    return (documents || []).filter(d => !(d.id && deletedKeys.includes(deletedDocKey(d))));
 }
 
 function loadStoredPrograms() {
@@ -736,6 +742,7 @@ export function mapBackendProgram(p) {
             file_name: d.file_name,
             file_size: d.file_size,
             file_url: d.file_url || (d.file_path ? '/' + d.file_path : null),
+            file_path: d.file_path || null,
             file_data: d.file_data || null,
             uploaded_at: formatUploadDate(d.uploaded_at) || 'Baru diunggah',
             uploaded_by: d.uploaded_by || 'Admin SCM'
@@ -1406,8 +1413,6 @@ export const useTaxStore = () => {
             if (removed?.id) {
                 deleteDocumentBlob(removed.id);
             }
-            const targetId = String(removed.id || '');
-
             const deletedIdOrType = removed.id || removed.file_name || docIdentifier;
             prog.documents.splice(index, 1);
 
@@ -1443,7 +1448,7 @@ export const useTaxStore = () => {
                 });
                 if (res.ok) {
                     // Dicatat setelah server benar-benar menghapus, agar data lama yang masih dimuat tidak memunculkannya lagi
-                    markDocAsDeleted(targetId);
+                    markDocAsDeleted(removed);
                     const data = await res.json();
                     if (data.program) {
                         const idx = state.programs.findIndex(p => String(p.id) === String(programId));

@@ -58,7 +58,7 @@
             class="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
           >
             <div class="min-w-0 flex-1">
-              <p class="text-[13px] font-medium text-slate-800 dark:text-slate-200 truncate" :title="doc.file_name">
+              <p class="text-[13px] font-medium text-slate-800 dark:text-slate-200 break-words" :title="doc.file_name">
                 {{ doc.file_name }}
               </p>
               <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate">
