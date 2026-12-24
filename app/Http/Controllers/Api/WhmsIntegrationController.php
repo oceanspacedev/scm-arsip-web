@@ -27,8 +27,8 @@ class WhmsIntegrationController extends Controller
     ];
 
     /**
-     * Daftar PO di SCM Arsip untuk pencarian/autocomplete di menu Purchase Order WMS.
-     * Termasuk program yang kode gudangnya masih kosong selama memiliki No. PO/SJ.
+     * Daftar PO di SCM Arsip untuk pencarian/autocomplete di menu Purchase Order WMS, terbaru dulu.
+     * Hanya kategori Purchase Order yang punya No. PO, termasuk yang kode gudangnya masih kosong.
      */
     public function purchaseOrders(Request $request): JsonResponse
     {
@@ -38,9 +38,7 @@ class WhmsIntegrationController extends Controller
             'limit' => ['nullable', 'integer', 'min:1', 'max:500'],
         ]);
 
-        $query = Program::query()
-            ->whereNotNull('po_sj_number')
-            ->whereRaw("TRIM(po_sj_number) != ''");
+        $query = $this->purchaseOrderPrograms();
 
         if (filled($validated['kode_gudang'] ?? null)) {
             $this->forWarehouse($query, $validated['kode_gudang']);
@@ -59,12 +57,9 @@ class WhmsIntegrationController extends Controller
 
         $limit = (int) ($validated['limit'] ?? 50);
 
+        // select() harus sebelum withCount(): tanpa itu withCount() memilih semua kolom (programs.*)
         $purchaseOrders = $query
-            ->withCount(['documents as memo_count' => fn (Builder $q) => $q->where('type', 'memo')])
-            ->withExists(['documents as has_memo' => fn (Builder $q) => $q->where('type', 'memo')])
-            ->orderByDesc('created_at')
-            ->limit($limit)
-            ->get([
+            ->select([
                 'id',
                 'po_sj_number',
                 'title',
@@ -77,8 +72,11 @@ class WhmsIntegrationController extends Controller
                 'status',
                 'created_at',
             ])
-            ->sortBy('has_memo')
-            ->values();
+            ->withCount(['documents as memo_count' => fn (Builder $q) => $q->where('type', 'memo')])
+            ->withExists(['documents as has_memo' => fn (Builder $q) => $q->where('type', 'memo')])
+            ->orderByDesc('created_at')
+            ->limit($limit)
+            ->get();
 
         return response()->json([
             'success' => true,
@@ -88,7 +86,8 @@ class WhmsIntegrationController extends Controller
 
     /**
      * Terima hingga 3 foto penerimaan dari menu Purchase Order WMS (Foto DO, Foto Resi, Foto Penerimaan).
-     * Semuanya disimpan ke kartu Memo/DO (type = 'memo') pada program tujuan.
+     * Semuanya disimpan ke kartu Memo/DO (type = 'memo') pada program tujuan. Foto yang sudah ada di
+     * program lain (PO di WMS diganti) dipindah ke program tujuan, dengan atau tanpa replace.
      */
     public function storePurchaseOrderDocuments(Request $request): JsonResponse
     {
@@ -97,6 +96,7 @@ class WhmsIntegrationController extends Controller
             'po_sj_number' => ['nullable', 'string', 'max:100', 'required_without:program_id'],
             'kode_gudang' => ['nullable', 'string', 'max:50'],
             'purchase_order_id' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/'],
+            'no_do' => ['nullable', 'string', 'max:100'],
             'uploaded_by' => ['nullable', 'string', 'max:100'],
             'replace' => ['nullable', 'in:true,false,1,0'],
             'foto_do' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:15360'],
@@ -123,10 +123,13 @@ class WhmsIntegrationController extends Controller
 
         $replace = $request->boolean('replace');
         $uploadedBy = filled($validated['uploaded_by'] ?? null) ? trim($validated['uploaded_by']) : 'WHMS';
+        // Satu PO bisa datang dalam beberapa DO, jadi No. DO di nama berkas membedakan fotonya
+        $safeDoLabel = filled($validated['no_do'] ?? null) ? ' '.$this->safeFilenamePart($validated['no_do']) : '';
         $safePoLabel = $this->safeFilenamePart($program->po_sj_number ?: $program->id);
 
         $results = [];
         $hasCreated = false;
+        $previousProgramIds = [];
 
         foreach (self::PO_PHOTO_SLOTS as $field => $meta) {
             if (! $request->hasFile($field)) {
@@ -135,8 +138,12 @@ class WhmsIntegrationController extends Controller
 
             $documentId = 'whms-po-'.$validated['purchase_order_id'].'-'.$meta['slot'];
             $existing = ProgramDocument::find($documentId);
+            $moved = $existing && $existing->program_id !== $program->id;
+            if ($moved) {
+                $previousProgramIds[] = $existing->program_id;
+            }
 
-            if ($existing && ! $replace) {
+            if ($existing && ! $replace && ! $moved) {
                 $results[] = [
                     'slot' => $meta['slot'],
                     'label' => $meta['label'],
@@ -150,7 +157,7 @@ class WhmsIntegrationController extends Controller
 
             $file = $request->file($field);
             $extension = $file->extension() === 'jpeg' ? 'jpg' : $file->extension();
-            $displayName = "{$meta['label']} - {$safePoLabel}.{$extension}";
+            $displayName = "{$meta['label']}{$safeDoLabel} - {$safePoLabel}.{$extension}";
             $stored = ProgramDocumentStorage::store($file, (string) $program->id);
 
             if ($existing) {
@@ -167,8 +174,10 @@ class WhmsIntegrationController extends Controller
                     ProgramDocumentStorage::delete($oldPath);
                 }
                 $document = $existing->fresh();
-                $slotStatus = 'replaced';
-                $logReason = "Update {$meta['label']} dari WMS (Purchase Order)";
+                $slotStatus = $moved ? 'moved' : 'replaced';
+                $logReason = $moved
+                    ? "Pindah {$meta['label']} dari WMS (Purchase Order)"
+                    : "Update {$meta['label']} dari WMS (Purchase Order)";
             } else {
                 $document = ProgramDocument::create([
                     'id' => $documentId,
@@ -208,6 +217,11 @@ class WhmsIntegrationController extends Controller
 
         if ($program->documents()->distinct()->count('type') >= 3) {
             $program->update(['status' => 'Lengkap']);
+        }
+
+        // Program asal foto yang dipindah dihitung ulang seperti saat dokumen dihapus
+        foreach (Program::findMany(array_unique($previousProgramIds)) as $previous) {
+            $previous->markIncompleteIfDocumentsMissing();
         }
 
         return response()->json([
@@ -346,14 +360,16 @@ class WhmsIntegrationController extends Controller
             return $program;
         }
 
-        $poNumber = mb_strtolower(trim((string) $validated['po_sj_number']));
-        $query = Program::query()->whereRaw('LOWER(TRIM(po_sj_number)) = ?', [$poNumber]);
+        $poNumber = self::normalizePoNumber((string) $validated['po_sj_number']);
+        $query = $this->purchaseOrderPrograms()->whereRaw('LOWER(po_sj_number) LIKE ?', ['%'.$poNumber.'%']);
 
         if (filled($validated['kode_gudang'] ?? null)) {
             $this->forWarehouse($query, $validated['kode_gudang']);
         }
 
-        $matches = $query->limit(5)->get();
+        $matches = $query->get()
+            ->filter(fn (Program $p) => self::normalizePoNumber($p->po_sj_number) === $poNumber)
+            ->values();
 
         if ($matches->isEmpty()) {
             return response()->json([
@@ -378,6 +394,25 @@ class WhmsIntegrationController extends Controller
         }
 
         return $matches->first();
+    }
+
+    /**
+     * Program kategori Purchase Order (huruf besar/kecil dan spasi di tepi diabaikan) yang punya No. PO.
+     */
+    private function purchaseOrderPrograms(): Builder
+    {
+        return Program::query()
+            ->whereRaw('LOWER(TRIM(category)) = ?', ['purchase order'])
+            ->whereNotNull('po_sj_number')
+            ->whereRaw("TRIM(po_sj_number) != ''");
+    }
+
+    /**
+     * PT MSI menyimpan "PO 2609000008", CV Top Selular "2609000008": keduanya nomor yang sama.
+     */
+    private static function normalizePoNumber(string $value): string
+    {
+        return preg_replace('/^po[\s.:#\/-]*(?=\d)/', '', mb_strtolower(trim($value)));
     }
 
     /**
