@@ -221,20 +221,6 @@ class ProgramController extends Controller
      */
     public function store(Request $request)
     {
-        $userRole = $request->header('X-User-Role') ?: $request->input('user_role');
-        if ($userRole) {
-            $isFinance = str_contains(strtolower($userRole), 'finance') || str_contains(strtolower($userRole), 'pajak');
-            $isGudang = str_contains(strtolower($userRole), 'gudang');
-            $isAdmin = str_contains(strtolower($userRole), 'admin');
-
-            if (($isFinance || $isGudang) && !$isAdmin) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Role Anda tidak memiliki wewenang untuk menambahkan data program baru.'
-                ], 403);
-            }
-        }
-
         $title = $request->input('title') ?: $request->input('program_name');
         $supplier = $request->input('supplier');
 
@@ -320,23 +306,31 @@ class ProgramController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $userRole = $request->header('X-User-Role') ?: $request->input('user_role');
+        $user = $request->user();
+        $canPurchase = $user->can('edit_purchase');
+        $canFinance = $user->can('edit_finance');
+        abort_unless($canPurchase || $canFinance, 403);
+
+        // Tolak seluruh permintaan bila satu saja kolom berada di luar hak edit.
+        if (!$canPurchase && $request->hasAny([
+            'title', 'program_name', 'supplier', 'npwp', 'category', 'brand', 'company_name',
+            'kode_gudang', 'warehouse_code', 'po_sj_number', 'no_po_sj',
+        ])) {
+            abort(403);
+        }
+        if (!$canFinance && $request->hasAny([
+            'invoice_no', 'invoice_number', 'dpp_amount', 'dpp', 'ppn_amount', 'ppn', 'total_amount',
+            'total_invoice', 'payment_status', 'pph_type', 'pph_amount', 'pph', 'faktur_number',
+            'tax_invoice_number', 'faktur_date', 'tax_invoice_date', 'tax_notes', 'is_verified',
+            'due_date', 'program_date', 'status',
+        ])) {
+            abort(403);
+        }
 
         $program = Program::findOrFail($id);
-
-        $isFinance = $userRole && (str_contains(strtolower($userRole), 'finance') || str_contains(strtolower($userRole), 'pajak'));
-        $isScm = $userRole && str_contains(strtolower($userRole), 'scm');
-        $isGudang = $userRole && str_contains(strtolower($userRole), 'gudang');
-        $isAdmin = !$userRole || str_contains(strtolower($userRole), 'admin');
-
-        $title = $request->input('title') ?: $request->input('program_name');
-        $invoiceNo = $request->input('invoice_no') ?: $request->input('invoice_number');
-        $dueDate = $request->input('due_date') ?: $request->input('program_date');
-
         $data = [];
 
-        // Purchase & Vendor fields (Admin SCM, Staff SCM, Staff Gudang)
-        if ($isAdmin || $isScm || $isGudang) {
+        if ($canPurchase) {
             if ($request->exists('title') || $request->exists('program_name')) {
                 $t = $request->input('title') ?? $request->input('program_name');
                 if (!empty($t)) $data['title'] = $t;
@@ -354,8 +348,7 @@ class ProgramController extends Controller
             }
         }
 
-        // Financial & Tax fields (Admin SCM, Staff SCM, & Finance)
-        if ($isAdmin || $isScm || $isFinance) {
+        if ($canFinance) {
             if ($request->exists('invoice_no') || $request->exists('invoice_number')) {
                 $data['invoice_no'] = $request->input('invoice_no') ?? $request->input('invoice_number');
             }
@@ -440,14 +433,6 @@ class ProgramController extends Controller
      */
     public function destroy(Request $request, $id)
     {
-        $userRole = $request->header('X-User-Role') ?: $request->input('user_role');
-        if ($userRole && !str_contains(strtolower($userRole), 'admin')) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Hanya Admin SCM yang memiliki wewenang untuk menghapus program/arsip.'
-            ], 403);
-        }
-
         $program = Program::findOrFail($id);
         $program->documents()->delete();
         $program->delete();
@@ -461,34 +446,25 @@ class ProgramController extends Controller
     /**
      * Upload / Add Document to Program
      */
+    private function authorizeUpload(Request $request, mixed $type): string
+    {
+        [$permission, $storedType] = match ($type) {
+            'invoice' => ['upload_invoice', 'invoice'],
+            'faktur', 'faktur_pajak' => ['upload_faktur', 'faktur'],
+            'mou', 'memo', 'do' => ['upload_memo', 'memo'],
+            default => abort(422, 'Jenis dokumen tidak valid.'),
+        };
+        abort_unless($request->user()->can($permission), 403);
+
+        return $storedType;
+    }
+
     public function uploadDocument(Request $request, $id)
     {
         $docType = $request->input('document_type') ?: $request->input('type', 'faktur_pajak');
-        $userRole = $request->header('X-User-Role') ?: $request->input('user_role');
-
-        if ($userRole) {
-            $isGudang = str_contains(strtolower($userRole), 'gudang');
-            $isFinance = str_contains(strtolower($userRole), 'finance') || str_contains(strtolower($userRole), 'pajak');
-
-            if ($isGudang && !in_array($docType, ['mou', 'memo', 'do'])) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Role Staff Gudang hanya diizinkan mengunggah dokumen Memo / Surat Jalan (DO).'
-                ], 403);
-            }
-
-            if ($isFinance && in_array($docType, ['mou', 'memo', 'do'])) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Role Finance hanya diizinkan mengunggah dokumen Invoice dan Faktur Pajak.'
-                ], 403);
-            }
-        }
-
-        $program = Program::with('documents')->find($id);
-        $backendType = $docType;
-        if ($docType === 'faktur_pajak') $backendType = 'faktur';
-        if ($docType === 'mou') $backendType = 'memo';
+        $backendType = $this->authorizeUpload($request, $docType);
+        $request->validate(['file' => 'sometimes|file|mimes:pdf,jpg,jpeg,png|max:15360']);
+        $program = Program::with('documents')->findOrFail($id);
 
         $fileName = $request->input('file_name');
         $fileSize = $request->input('file_size');
@@ -519,7 +495,7 @@ class ProgramController extends Controller
             'file_size' => $fileSize ?: '1.2 MB',
             'file_path' => $filePath,
             'file_url' => $fileUrl,
-            'uploaded_by' => $request->input('uploaded_by', 'Staff'),
+            'uploaded_by' => $request->user()->name,
             'uploaded_at' => Carbon::now()->isoFormat('D MMM Y, HH.mm')
         ];
 
@@ -544,7 +520,7 @@ class ProgramController extends Controller
             // Synchronous AI analysis only if NOT async_ai requested (hanya nomor dokumen yang diisi)
             $isAsyncAi = $request->boolean('async_ai', false);
             $aiField = self::AI_NUMBER_FIELDS[$backendType] ?? null;
-            if (!$isAsyncAi && $fileContent !== null && $aiField) {
+            if (!$isAsyncAi && $fileContent !== null && $aiField && $request->user()->can('edit_finance')) {
                 try {
                     [$column, $label] = $aiField;
                     $analysis = $this->analyzeDocumentContent($fileContent, $fileExtension, $backendType);
@@ -571,7 +547,7 @@ class ProgramController extends Controller
             'message' => $uploadMessage,
             'document' => $docData,
             'ai_analysis' => $aiAnalysis,
-            'program' => $program ? $program->fresh()->load('documents') : null
+            'program' => $program->fresh()->load('documents')
         ]);
     }
 
@@ -591,17 +567,10 @@ class ProgramController extends Controller
             'document_type' => 'nullable|in:invoice,faktur_pajak',
             'number' => 'nullable|string|max:100',
             'log_id' => 'nullable|integer',
-            'uploaded_by' => 'nullable|string|max:100',
         ]);
 
-        $userRole = strtolower((string) ($request->header('X-User-Role') ?: $request->input('user_role')));
-        if (str_contains($userRole, 'gudang')) {
-            return response()->json([
-                'success' => false,
-                'status' => 'failed',
-                'message' => 'Role Staff Gudang hanya diizinkan mengunggah dokumen Memo / Surat Jalan (DO).'
-            ], 403);
-        }
+        $user = $request->user();
+        abort_unless($user->canAny(['upload_invoice', 'upload_faktur']), 403);
 
         $file = $request->file('file');
         $fileName = $file->getClientOriginalName();
@@ -613,6 +582,7 @@ class ProgramController extends Controller
                 return response()->json(['success' => false, 'status' => 'failed', 'message' => 'Program tidak ditemukan.'], 404);
             }
             $type = $request->input('document_type') ?: DocumentProgramMatcher::INVOICE;
+            $this->authorizeUpload($request, $type);
             $reason = 'Dipilih manual';
             $number = $request->input('number');
         } else {
@@ -641,6 +611,7 @@ class ProgramController extends Controller
                 ]);
             }
 
+            $this->authorizeUpload($request, $type);
             $extracted = array_intersect_key($analysis, array_flip([
                 'document_type', 'invoice_no', 'faktur_number', 'sj_number', 'program_name', 'description',
                 'bill_to', 'supplier_name', 'dpp_amount', 'ppn_amount',
@@ -683,7 +654,7 @@ class ProgramController extends Controller
 
         $stored = ProgramDocumentStorage::store($file, (string) $program->id);
         $document = $this->createDocumentRecord($program, self::newDocumentId(), $storedType, $fileName, $stored['size'], $stored['path']);
-        if (filled($number)) {
+        if (filled($number) && $user->can('edit_finance')) {
             // Hanya nomornya yang diisi (No. Invoice / No. Faktur); nominal dan data lain tidak diubah
             [$column] = self::AI_NUMBER_FIELDS[$storedType];
             $program->update([$column => $number]);
@@ -707,9 +678,12 @@ class ProgramController extends Controller
      */
     private function logAutoUpload(Request $request, array $values): int
     {
-        $values += ['uploaded_by' => $request->input('uploaded_by')];
+        $values += ['uploaded_by' => $request->user()->name];
 
-        $log = $request->filled('log_id') ? DocumentUploadLog::find($request->input('log_id')) : null;
+        $log = $request->filled('log_id') ? DocumentUploadLog::where('status', 'review')
+            ->where('source', DocumentUploadLog::SOURCE_AUTO)
+            ->where('uploaded_by', $request->user()->name)
+            ->find($request->input('log_id')) : null;
         if ($log) {
             $log->update($values);
             return $log->id;
@@ -764,6 +738,9 @@ class ProgramController extends Controller
 
         return response($stored['content'], 200, [
             'Content-Type' => $stored['mime'],
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "sandbox",
             'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_INLINE, $fileName, $asciiName),
         ]);
     }
@@ -842,115 +819,46 @@ class ProgramController extends Controller
      */
     public function deleteDocument(Request $request, $programId, $docId)
     {
-        $decodedDocId = urldecode($docId);
-        $cleanDocId = basename($decodedDocId);
+        $program = Program::findOrFail($programId);
+        $document = $program->documents()->whereKey($docId)->firstOrFail();
+        $docType = $document->type;
+        $permission = match ($docType) {
+            'memo', 'mou', 'do' => 'delete_memo',
+            'invoice', 'faktur', 'faktur_pajak' => 'delete_finance_doc',
+            default => abort(403),
+        };
+        abort_unless($request->user()->can($permission), 403);
 
-        $matchingDocs = ProgramDocument::where(function ($q) use ($programId) {
-                $q->where('program_id', $programId)
-                  ->orWhereNull('program_id');
-            })
-            ->where(function ($q) use ($docId, $decodedDocId, $cleanDocId) {
-                $q->where('id', $docId)
-                  ->orWhere('id', $decodedDocId)
-                  ->orWhere('file_name', $docId)
-                  ->orWhere('file_name', $decodedDocId)
-                  ->orWhere('file_name', $cleanDocId)
-                  ->orWhere('file_name', 'like', '%' . $cleanDocId . '%')
-                  ->orWhere('type', $docId)
-                  ->orWhere('type', $docId === 'faktur_pajak' ? 'faktur' : ($docId === 'mou' ? 'memo' : $docId));
-            })->get();
+        ProgramDocumentStorage::delete($document->file_path);
+        $document->delete();
 
-        if ($matchingDocs->isEmpty()) {
-            $matchingDocs = ProgramDocument::where('id', $docId)
-                ->orWhere('id', $decodedDocId)
-                ->orWhere('file_name', $docId)
-                ->orWhere('file_name', $decodedDocId)
-                ->orWhere('file_name', $cleanDocId)
-                ->orWhere('file_name', 'like', '%' . $cleanDocId . '%')
-                ->get();
+        $updates = [];
+
+        // Bersihkan nomor invoice HANYA jika tidak ada lagi dokumen invoice yang tersisa
+        if ($docType === 'invoice' && $request->user()->can('edit_finance')) {
+            $hasOtherInvoice = $program->documents()->where('type', 'invoice')->exists();
+            if (!$hasOtherInvoice) {
+                $updates['invoice_no'] = null;
+            }
         }
-
-        $docType = $matchingDocs->first() ? $matchingDocs->first()->type : $docId;
-
-        $userRole = $request->header('X-User-Role') ?: $request->input('user_role');
-        if ($userRole) {
-            $isGudang = str_contains(strtolower($userRole), 'gudang');
-            $isFinance = str_contains(strtolower($userRole), 'finance') || str_contains(strtolower($userRole), 'pajak');
-            $isAdmin = str_contains(strtolower($userRole), 'admin');
-
-            if (!$isAdmin) {
-                if ($isGudang && in_array($docType, ['invoice', 'faktur', 'faktur_pajak'])) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Role Gudang tidak diizinkan menghapus dokumen Invoice atau Faktur Pajak.'
-                    ], 403);
-                }
-
-                if ($isFinance && in_array($docType, ['mou', 'memo', 'do'])) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'Role Finance tidak diizinkan menghapus dokumen DO / Surat Jalan.'
-                    ], 403);
-                }
+        // Bersihkan nomor & tanggal faktur pajak HANYA jika tidak ada lagi dokumen FP yang tersisa
+        if (in_array($docType, ['faktur', 'faktur_pajak'], true) && $request->user()->can('edit_finance')) {
+            $hasOtherFaktur = $program->documents()->whereIn('type', ['faktur', 'faktur_pajak'])->exists();
+            if (!$hasOtherFaktur) {
+                $updates['faktur_number'] = null;
+                $updates['faktur_date'] = null;
             }
         }
 
-        foreach ($matchingDocs as $d) {
-            ProgramDocumentStorage::delete($d->file_path);
-            $d->delete();
+        if (!empty($updates)) {
+            $program->update($updates);
         }
-
-        if (\Illuminate\Support\Facades\Schema::hasTable('incoming_email_documents')) {
-            try {
-                \Illuminate\Support\Facades\DB::table('incoming_email_documents')
-                    ->where(function ($q) use ($programId) {
-                        $q->where('program_id', $programId)
-                          ->orWhereNull('program_id');
-                    })
-                    ->where(function ($q) use ($docId, $decodedDocId, $cleanDocId) {
-                        $q->where('id', $docId)
-                          ->orWhere('id', $decodedDocId)
-                          ->orWhere('file_name', $docId)
-                          ->orWhere('file_name', $decodedDocId)
-                          ->orWhere('file_name', $cleanDocId)
-                          ->orWhere('file_name', 'like', '%' . $cleanDocId . '%');
-                    })
-                    ->delete();
-            } catch (\Throwable $e) {
-                // ignore
-            }
-        }
-
-        $program = Program::find($programId);
-        if ($program) {
-            $updates = [];
-
-            // Bersihkan nomor invoice HANYA jika tidak ada lagi dokumen invoice yang tersisa
-            if ($docType === 'invoice') {
-                $hasOtherInvoice = $program->documents()->where('type', 'invoice')->exists();
-                if (!$hasOtherInvoice) {
-                    $updates['invoice_no'] = null;
-                }
-            }
-            // Bersihkan nomor & tanggal faktur pajak HANYA jika tidak ada lagi dokumen FP yang tersisa
-            if ($docType === 'faktur' || $docType === 'faktur_pajak') {
-                $hasOtherFaktur = $program->documents()->whereIn('type', ['faktur', 'faktur_pajak'])->exists();
-                if (!$hasOtherFaktur) {
-                    $updates['faktur_number'] = null;
-                    $updates['faktur_date'] = null;
-                }
-            }
-
-            if (!empty($updates)) {
-                $program->update($updates);
-            }
-            $program->markIncompleteIfDocumentsMissing();
-        }
+        $program->markIncompleteIfDocumentsMissing();
 
         return response()->json([
             'success' => true,
             'message' => 'Dokumen berhasil dihapus.',
-            'program' => $program ? $program->fresh()->load('documents') : null
+            'program' => $program->fresh()->load('documents')
         ]);
     }
 
@@ -959,20 +867,6 @@ class ProgramController extends Controller
      */
     public function import(Request $request)
     {
-        $userRole = $request->header('X-User-Role') ?: $request->input('user_role');
-        if ($userRole) {
-            $isFinance = str_contains(strtolower($userRole), 'finance') || str_contains(strtolower($userRole), 'pajak');
-            $isGudang = str_contains(strtolower($userRole), 'gudang');
-            $isAdmin = str_contains(strtolower($userRole), 'admin');
-
-            if (($isFinance || $isGudang) && !$isAdmin) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Role Anda tidak memiliki wewenang untuk mengimpor data program.'
-                ], 403);
-            }
-        }
-
         try {
             // 1. Parse program rows (can be JSON string or array)
             $programsInput = $request->input('programs', []);
@@ -998,6 +892,16 @@ class ProgramController extends Controller
                 ], 409);
             }
 
+            $mayOverwrite = $request->user()->can('edit_purchase') && $request->user()->can('edit_finance');
+            foreach ($items as $row) {
+                if (!$mayOverwrite && !empty($row['id']) && Program::whereKey($row['id'])->exists()) {
+                    abort(403, 'Tidak memiliki hak untuk menimpa data program.');
+                }
+                foreach ($row['documents'] ?? [] as $doc) {
+                    $this->authorizeUpload($request, $doc['document_type'] ?? $doc['type'] ?? 'invoice');
+                }
+            }
+
             // 3. Upload Raw File to SeaweedFS / S3 storage if file is present
             $rawImport = null;
             if ($request->hasFile('file')) {
@@ -1014,10 +918,9 @@ class ProgramController extends Controller
                         'file_name' => $storageResult['file_name'],
                         'file_key' => $storageResult['file_key'],
                         'file_size' => $storageResult['file_size'],
-                        'file_url' => $storageResult['file_url'],
                         'storage_type' => $storageResult['storage'],
                         'imported_rows_count' => 0,
-                        'uploaded_by' => $request->input('uploaded_by', 'Admin SCM'),
+                        'uploaded_by' => $request->user()->name,
                         'notes' => $storageResult['warning'] ?? 'Tersimpan di storage SeaweedFS'
                     ]);
                 } catch (\Throwable $e) {
@@ -1076,32 +979,34 @@ class ProgramController extends Controller
                     else $payStatus = 'WAITING PAYMENT';
                 }
 
-                $program = Program::updateOrCreate(
-                    ['id' => $id],
-                    [
-                        'title' => $p['title'] ?? $p['program_name'] ?? 'Program Pengadaan SCM',
-                        'supplier' => $p['supplier'] ?? 'PT Rekanan Vendor',
-                        'npwp' => $p['npwp'] ?? '01.000.000.0-000.000',
-                        'category' => $category,
-                        'brand' => !empty($p['brand']) ? trim($p['brand']) : 'SCM',
-                        'company_name' => $companyName,
-                        'kode_gudang' => $kodeGudang,
-                        'po_sj_number' => $poSjNumber,
-                        'invoice_no' => $p['invoice_no'] ?? $p['invoice_number'] ?? ('INV/' . date('Y') . '/SCM/' . rand(1000, 9999)),
-                        'dpp_amount' => $dpp,
-                        'ppn_amount' => $ppn,
-                        'total_amount' => $total,
-                        'payment_status' => $payStatus,
-                        'pph_type' => $p['pph_type'] ?? 'NON_PPH',
-                        'pph_amount' => (float) ($p['pph_amount'] ?? $p['pph'] ?? 0),
-                        'faktur_number' => $fakturNumber,
-                        'faktur_date' => !empty($fakturDate) ? $this->parseSafeDate($fakturDate) : null,
-                        'tax_notes' => $p['tax_notes'] ?? null,
-                        'is_verified' => (bool) ($p['is_verified'] ?? false),
-                        'due_date' => $dueDate,
-                        'status' => $p['status'] ?? 'Perlu Tindakan'
-                    ]
-                );
+                $attributes = [
+                    'title' => $p['title'] ?? $p['program_name'] ?? 'Program Pengadaan SCM',
+                    'supplier' => $p['supplier'] ?? 'PT Rekanan Vendor',
+                    'npwp' => $p['npwp'] ?? '01.000.000.0-000.000',
+                    'category' => $category,
+                    'brand' => !empty($p['brand']) ? trim($p['brand']) : 'SCM',
+                    'company_name' => $companyName,
+                    'kode_gudang' => $kodeGudang,
+                    'po_sj_number' => $poSjNumber,
+                    'invoice_no' => $p['invoice_no'] ?? $p['invoice_number'] ?? ('INV/' . date('Y') . '/SCM/' . rand(1000, 9999)),
+                    'dpp_amount' => $dpp,
+                    'ppn_amount' => $ppn,
+                    'total_amount' => $total,
+                    'payment_status' => $payStatus,
+                    'pph_type' => $p['pph_type'] ?? 'NON_PPH',
+                    'pph_amount' => (float) ($p['pph_amount'] ?? $p['pph'] ?? 0),
+                    'faktur_number' => $fakturNumber,
+                    'faktur_date' => !empty($fakturDate) ? $this->parseSafeDate($fakturDate) : null,
+                    'tax_notes' => $p['tax_notes'] ?? null,
+                    'is_verified' => (bool) ($p['is_verified'] ?? false),
+                    'due_date' => $dueDate,
+                    'status' => $p['status'] ?? 'Perlu Tindakan'
+                ];
+                if ($mayOverwrite && !empty($p['id'])) {
+                    $program = Program::updateOrCreate(['id' => $id], $attributes);
+                } else {
+                    $program = Program::create(['id' => $id] + $attributes);
+                }
 
                 // Import attached documents if present
                 if (!empty($p['documents']) && is_array($p['documents'])) {
@@ -1109,16 +1014,14 @@ class ProgramController extends Controller
                         $rawType = $d['document_type'] ?? $d['type'] ?? 'invoice';
                         $bType = $rawType === 'faktur_pajak' ? 'faktur' : ($rawType === 'mou' ? 'memo' : $rawType);
 
-                        ProgramDocument::updateOrCreate(
-                            ['id' => $d['id'] ?? ('doc-' . Str::random(8))],
-                            [
-                                'program_id' => $program->id,
-                                'type' => $bType,
-                                'file_name' => $d['file_name'] ?? ($rawType . '.pdf'),
-                                'file_size' => $d['file_size'] ?? '1.2 MB',
-                                'uploaded_at' => Carbon::now()
-                            ]
-                        );
+                        ProgramDocument::create([
+                            'id' => self::newDocumentId(),
+                            'program_id' => $program->id,
+                            'type' => $bType,
+                            'file_name' => $d['file_name'] ?? ($rawType . '.pdf'),
+                            'file_size' => $d['file_size'] ?? '1.2 MB',
+                            'uploaded_at' => Carbon::now()
+                        ]);
                     }
                 }
                 $imported++;
@@ -1130,7 +1033,7 @@ class ProgramController extends Controller
 
             $allPrograms = Program::with('documents')->orderBy('due_date', 'desc')->get();
 
-            $storageMessage = $rawImport ? ' Berkas mentahan tersimpan di SeaweedFS SCM.' : '';
+            $storageMessage = $rawImport ? ' Berkas mentahan tersimpan.' : '';
             $duplicateMessage = $duplicates
                 ? ' ' . count($duplicates) . ' data ditolak karena kombinasi Company, No. PO, dan Category sudah terdaftar.'
                 : '';
@@ -1144,6 +1047,8 @@ class ProgramController extends Controller
                 'programs' => $allPrograms,
                 'raw_import' => $rawImport
             ]);
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Throwable $e) {
             \Log::error('Import fatal error: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
             return response()->json([
@@ -1247,7 +1152,10 @@ class ProgramController extends Controller
 
         // 1. Try local backup file
         if ($raw->file_key) {
-            $localPath = public_path('uploads/mentahan_excel/' . basename($raw->file_key));
+            $localPath = storage_path('app/private/mentahan_excel/' . basename($raw->file_key));
+            if (!is_file($localPath)) {
+                $localPath = public_path('uploads/mentahan_excel/' . basename($raw->file_key));
+            }
             if (file_exists($localPath)) {
                 return response()->download($localPath, $raw->file_name);
             }

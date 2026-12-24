@@ -1,371 +1,173 @@
 <template>
-  <div class="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-5">
-    <!-- Header matching screenshot -->
-    <div class="mb-4">
-      <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">
-        Rekap DPP & PPN per Bulan
-      </h3>
-      <p class="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-        Berdasarkan tanggal invoice program
-      </p>
+  <section class="@container flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-gray-900"
+    @keydown.esc="active = null">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">Tren bulanan</h2>
+        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          {{ period }}<span v-if="hasValues"> · Dalam {{ axis.unit }}</span>
+        </p>
+      </div>
+      <div role="group" aria-label="Nilai yang ditampilkan" class="flex rounded-lg bg-slate-100 p-1 text-xs font-medium dark:bg-slate-800">
+        <button v-for="item in series" :key="item.field" type="button"
+          :aria-pressed="selected === item" @click="selected = item"
+          class="cursor-pointer rounded-md px-3 py-1.5 text-slate-600 hover:text-slate-900 aria-pressed:bg-white aria-pressed:text-blue-700 aria-pressed:shadow-sm dark:text-slate-300 dark:hover:text-white dark:aria-pressed:bg-slate-700 dark:aria-pressed:text-blue-300">
+          {{ item.name }}
+        </button>
+      </div>
     </div>
 
-    <!-- Chart Canvas Container -->
-    <div class="relative w-full h-[185px] select-none">
-      <svg
-        class="w-full h-full overflow-visible"
-        viewBox="0 0 640 175"
-        preserveAspectRatio="none"
-        @mouseleave="hoveredIndex = null"
-      >
-        <defs>
-          <!-- Gradient for DPP bar -->
-          <linearGradient id="dppGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#3B82F6" />
-            <stop offset="100%" stop-color="#2563EB" />
-          </linearGradient>
+    <template v-if="hasValues">
+      <div ref="plot" class="relative mt-5 min-h-56 flex-1 text-[12px] text-slate-500 tabular-nums dark:text-slate-400"
+        @pointerleave="active = null" @focusout="active = null">
+        <svg class="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
+          <defs>
+            <linearGradient :id="gradientId" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" :stop-color="selected.color" stop-opacity=".20" />
+              <stop offset="100%" :stop-color="selected.color" stop-opacity=".015" />
+            </linearGradient>
+          </defs>
+          <g v-for="tick in axis.ticks" :key="tick">
+            <text :x="left - 10" :y="y(tick) + 4" text-anchor="end" fill="currentColor">
+              {{ (tick / axis.divisor).toLocaleString('id-ID') }}
+            </text>
+            <line :x1="left" :x2="width - right" :y1="y(tick)" :y2="y(tick)" stroke="currentColor"
+              :stroke-opacity="tick === 0 ? .3 : .18" :stroke-dasharray="tick === 0 ? 'none' : '3 4'" />
+          </g>
+          <g class="trend" :class="{ waiting: !visible }">
+            <path :d="area" :fill="`url(#${gradientId})`" />
+            <path :d="line" fill="none" :stroke="selected.color" stroke-width="2.75" stroke-linejoin="round" />
+            <line v-if="active !== null" :x1="x(active)" :x2="x(active)" y1="10" :y2="height - 26"
+              :stroke="selected.color" stroke-opacity=".6" stroke-dasharray="4 3" />
+            <circle v-if="detail" :cx="x(active)" :cy="points[active].y" r="9" :fill="selected.color" fill-opacity=".18" />
+            <circle v-for="(point, index) in points" :key="index" :cx="point.x" :cy="point.y"
+              :r="active === index ? 4.5 : 3.5" :stroke="selected.color" stroke-width="2" class="fill-white dark:fill-slate-900" />
+          </g>
+          <template v-for="(row, index) in data" :key="row.month">
+            <text v-if="width >= 410 || (index % 2 === 0 && index < 10) || index === 11"
+              :x="x(index)" :y="height - 4" text-anchor="middle" fill="currentColor">{{ row.month }}</text>
+          </template>
+        </svg>
 
-          <!-- Gradient for PPN bar -->
-          <linearGradient id="ppnGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#F59E0B" />
-            <stop offset="100%" stop-color="#D97706" />
-          </linearGradient>
+        <button v-for="(label, i) in monthLabels" :key="i" type="button"
+          class="absolute inset-y-0 cursor-crosshair rounded focus-visible:outline-2 focus-visible:outline-blue-500"
+          :style="{ left: x(i) - step / 2 + 'px', width: step + 'px' }"
+          :aria-label="label"
+          @pointerenter="active = i" @focus="active = i" @click="active = i"></button>
 
-          <!-- Shadow Filter for Trend Dots -->
-          <filter id="dotShadow" x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-opacity="0.25" />
-          </filter>
-        </defs>
-
-        <!-- Grid Lines & Y-axis labels with Ticks matching screenshot -->
-        <g class="text-[10px] font-mono fill-slate-400">
-          <!-- Left vertical axis line -->
-          <line x1="58" y1="20" x2="58" y2="142" stroke="#CBD5E1" stroke-width="1.2" />
-
-          <!-- 2.2 M -->
-          <line x1="53" y1="30" x2="58" y2="30" stroke="#CBD5E1" stroke-width="1.2" />
-          <line x1="58" y1="30" x2="630" y2="30" stroke="#F1F5F9" stroke-dasharray="3 3" />
-          <text x="48" y="33" text-anchor="end">Rp 2.2 M</text>
-
-          <!-- 1.6 M -->
-          <line x1="53" y1="60" x2="58" y2="60" stroke="#CBD5E1" stroke-width="1.2" />
-          <line x1="58" y1="60" x2="630" y2="60" stroke="#F1F5F9" stroke-dasharray="3 3" />
-          <text x="48" y="63" text-anchor="end">Rp 1.6 M</text>
-
-          <!-- 1.1 M -->
-          <line x1="53" y1="88" x2="58" y2="88" stroke="#CBD5E1" stroke-width="1.2" />
-          <line x1="58" y1="88" x2="630" y2="88" stroke="#F1F5F9" stroke-dasharray="3 3" />
-          <text x="48" y="91" text-anchor="end">Rp 1.1 M</text>
-
-          <!-- 550 Jt -->
-          <line x1="53" y1="115" x2="58" y2="115" stroke="#CBD5E1" stroke-width="1.2" />
-          <line x1="58" y1="115" x2="630" y2="115" stroke="#F1F5F9" stroke-dasharray="3 3" />
-          <text x="48" y="118" text-anchor="end">Rp 550 Jt</text>
-
-          <!-- Baseline 0 -->
-          <line x1="53" y1="142" x2="58" y2="142" stroke="#CBD5E1" stroke-width="1.2" />
-          <line x1="58" y1="142" x2="630" y2="142" stroke="#CBD5E1" stroke-width="1.2" />
-          <text x="48" y="145" text-anchor="end">Rp 0</text>
-        </g>
-
-        <!-- Column Background Hover Highlight & Bars -->
-        <g v-for="(item, idx) in monthlyData" :key="item.month">
-          <!-- Column Hover Zone / Highlight Pill -->
-          <rect
-            :x="getX(idx) - 22"
-            y="15"
-            width="44"
-            height="130"
-            rx="4"
-            :fill="hoveredIndex === idx ? '#F8FAFC' : 'transparent'"
-            :stroke="hoveredIndex === idx ? '#E2E8F0' : 'transparent'"
-            stroke-width="1"
-            class="transition-colors duration-150 cursor-pointer"
-            @mouseenter="hoveredIndex = idx"
-          />
-
-          <!-- DPP Bar (Emerald) -->
-          <rect
-            :x="getX(idx) - 11"
-            :y="getY(item.dpp)"
-            width="10"
-            :height="Math.max(2, 142 - getY(item.dpp))"
-            fill="url(#dppGradient)"
-            rx="2"
-            class="chart-bar cursor-pointer transition-all duration-200"
-            :style="{ '--i': idx }"
-            :class="hoveredIndex === idx ? 'brightness-110 filter drop-shadow-sm' : ''"
-            @mouseenter="hoveredIndex = idx"
-          />
-
-          <!-- PPN Bar (Amber) -->
-          <rect
-            :x="getX(idx) + 1"
-            :y="getY(item.ppn)"
-            width="10"
-            :height="Math.max(2, 142 - getY(item.ppn))"
-            fill="url(#ppnGradient)"
-            rx="2"
-            class="chart-bar cursor-pointer transition-all duration-200"
-            :style="{ '--i': idx + 0.3 }"
-            :class="hoveredIndex === idx ? 'brightness-110 filter drop-shadow-sm' : ''"
-            @mouseenter="hoveredIndex = idx"
-          />
-
-          <!-- X Axis Month Label -->
-          <text
-            :x="getX(idx)"
-            y="160"
-            text-anchor="middle"
-            class="text-[10px] font-medium transition-colors duration-150"
-            :class="hoveredIndex === idx ? 'fill-slate-900 font-bold' : 'fill-slate-500'"
-          >
-            {{ item.month }}
-          </text>
-        </g>
-
-        <!-- Total Invoice Trend Line with Animated Draw -->
-        <path
-          :d="trendLinePath"
-          fill="none"
-          stroke="#1E293B"
-          stroke-width="2"
-          stroke-linejoin="round"
-          stroke-linecap="round"
-          class="chart-line"
-        />
-
-        <!-- Dots on Trend Line with Pop Animation -->
-        <g v-for="(item, idx) in monthlyData" :key="'dot-' + item.month">
-          <!-- Outer Pulsing Ring when Hovered -->
-          <circle
-            v-if="hoveredIndex === idx"
-            :cx="getX(idx)"
-            :cy="getY(item.total)"
-            r="8"
-            fill="#2563EB"
-            fill-opacity="0.2"
-            class="animate-ping"
-          />
-
-          <!-- Inner Dot -->
-          <circle
-            :cx="getX(idx)"
-            :cy="getY(item.total)"
-            :r="hoveredIndex === idx ? 5 : 3.5"
-            :fill="hoveredIndex === idx ? '#2563EB' : '#1E293B'"
-            stroke="#FFFFFF"
-            stroke-width="1.8"
-            filter="url(#dotShadow)"
-            class="chart-dot cursor-pointer transition-all duration-200"
-            :style="{ '--i': idx }"
-            @mouseenter="hoveredIndex = idx"
-          />
-        </g>
-      </svg>
-
-      <!-- Floating Tooltip -->
-      <transition
-        enter-active-class="transition duration-150 ease-out"
-        enter-from-class="opacity-0 translate-y-1 scale-95"
-        enter-to-class="opacity-100 translate-y-0 scale-100"
-        leave-active-class="transition duration-100 ease-in"
-        leave-from-class="opacity-100 translate-y-0 scale-100"
-        leave-to-class="opacity-0 translate-y-1 scale-95"
-      >
-        <div
-          v-if="hoveredMonth"
-          class="absolute top-1 right-2 bg-slate-900/95 backdrop-blur-xs text-white px-3 py-2 rounded-lg shadow-xl text-xs space-y-1 border border-slate-700/80 pointer-events-none z-20 min-w-[175px]"
-        >
-          <div class="flex items-center justify-between border-b border-slate-700/70 pb-1">
-            <span class="font-bold text-blue-400 text-[11px]">
-              {{ hoveredMonth.month }} 2025
-            </span>
-            <span class="text-[9px] text-slate-400 uppercase tracking-wider">Perpajakan</span>
-          </div>
-
-          <div class="flex justify-between items-center text-slate-300 text-[11px] pt-0.5">
-            <span class="flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-[#2563EB]"></span>
-              <span>DPP:</span>
-            </span>
-            <span class="font-mono font-medium text-white">{{ formatRupiah(hoveredMonth.dpp) }}</span>
-          </div>
-
-          <div class="flex justify-between items-center text-slate-300 text-[11px]">
-            <span class="flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-[#F59E0B]"></span>
-              <span>PPN (11%):</span>
-            </span>
-            <span class="font-mono font-medium text-white">{{ formatRupiah(hoveredMonth.ppn) }}</span>
-          </div>
-
-          <div class="flex justify-between items-center text-slate-200 pt-1 border-t border-slate-700/70 text-[11px] font-semibold">
-            <span>Total Invoice:</span>
-            <span class="font-mono text-blue-300">{{ formatRupiah(hoveredMonth.total) }}</span>
+        <div v-if="detail" aria-hidden="true" class="pointer-events-none absolute top-0 z-10 w-52 max-w-full space-y-1.5 rounded-lg bg-slate-900 px-3.5 py-3 text-xs text-slate-200 shadow-lg dark:ring-1 dark:ring-slate-600"
+          :class="active > 5 ? 'left-0' : 'right-0'">
+          <p class="mb-2 font-semibold text-white">{{ detail.month }} {{ period }}</p>
+          <div v-for="item in series" :key="item.field" class="flex justify-between gap-2">
+            <span>{{ item.name }}</span>
+            <span class="font-medium text-white">{{ formatRupiah(detail[item.field]) }}</span>
           </div>
         </div>
-      </transition>
-    </div>
+      </div>
 
-    <!-- Chart Legend (Bottom) -->
-    <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center gap-6 text-xs text-slate-600 dark:text-slate-400">
-      <div class="flex items-center gap-1.5 cursor-default hover:text-slate-900 dark:hover:text-slate-200 transition-colors">
-        <span class="w-2.5 h-2.5 rounded-full bg-[#2563EB] shadow-2xs"></span>
-        <span class="text-xs font-medium text-slate-700 dark:text-slate-300">DPP</span>
-      </div>
-      <div class="flex items-center gap-1.5 cursor-default hover:text-slate-900 dark:hover:text-slate-200 transition-colors">
-        <span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B] shadow-2xs"></span>
-        <span class="text-xs font-medium text-slate-700 dark:text-slate-300">PPN (11%)</span>
-      </div>
-      <div class="flex items-center gap-1.5 cursor-default hover:text-slate-900 dark:hover:text-slate-200 transition-colors">
-        <div class="flex items-center">
-          <div class="w-3.5 h-0.5 bg-[#1E293B] dark:bg-slate-300"></div>
-          <div class="w-2 h-2 rounded-full bg-[#1E293B] dark:bg-slate-300 -ml-1 border border-white dark:border-slate-900"></div>
+      <dl class="mt-5 grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 text-xs @[285px]:grid-cols-2 dark:border-slate-800">
+        <div>
+          <dt class="text-slate-500 dark:text-slate-400">Tertinggi · {{ peak.month }}</dt>
+          <dd class="mt-1 text-sm font-semibold text-slate-900 tabular-nums dark:text-white">{{ formatRupiah(peak[selected.field]) }}</dd>
         </div>
-        <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Total Invoice</span>
-      </div>
-    </div>
-  </div>
+        <div>
+          <dt class="text-slate-500 dark:text-slate-400">Rata-rata bulan aktif</dt>
+          <dd class="mt-1 text-sm font-semibold text-slate-900 tabular-nums dark:text-white">{{ formatRupiah(average) }}</dd>
+        </div>
+      </dl>
+    </template>
+    <p v-else class="my-auto py-16 text-center text-sm text-slate-500 dark:text-slate-400">
+      {{ activeMonths.length ? 'Nilai ' + selected.name + ' masih Rp 0.' : 'Belum ada data bulanan untuk periode ini.' }}
+    </p>
+  </section>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
-import { useTaxStore, formatRupiah } from '../../store/taxStore';
+import { computed, ref, shallowRef, useId, watch } from 'vue';
+import { useElementSize, useElementVisibility, usePreferredReducedMotion, useTransition } from '@vueuse/core';
+import { formatRupiah } from '../../store/taxStore';
+import { chartScale, monthlyTotals } from '../../utils/dashboard';
 
-const store = useTaxStore();
-const hoveredIndex = ref(null);
-
-const monthNames = [
-  { name: 'Jan', num: '01' },
-  { name: 'Feb', num: '02' },
-  { name: 'Mar', num: '03' },
-  { name: 'Apr', num: '04' },
-  { name: 'Mei', num: '05' },
-  { name: 'Jun', num: '06' },
-  { name: 'Jul', num: '07' },
-  { name: 'Agu', num: '08' },
-  { name: 'Sep', num: '09' },
-  { name: 'Okt', num: '10' },
+const props = defineProps({ programs: { type: Array, required: true }, year: String });
+const series = [
+  { field: 'invoice', name: 'Invoice', color: '#3372ed' },
+  { field: 'dpp', name: 'DPP', color: '#0d9488' },
+  { field: 'ppn', name: 'PPN', color: '#d97706' },
 ];
+const selected = shallowRef(series[0]);
+const active = ref(null);
+const plot = ref(null);
+const gradientId = useId();
+const { width, height } = useElementSize(plot);
+const visible = useElementVisibility(plot);
+const motion = usePreferredReducedMotion();
+const period = computed(() => props.year === 'all' ? 'Semua tahun' : props.year);
+const data = computed(() => monthlyTotals(props.programs));
+const monthLabels = computed(() => data.value.map(row =>
+  `${row.month} ${period.value}, Invoice ${formatRupiah(row.invoice)}, DPP ${formatRupiah(row.dpp)}, PPN ${formatRupiah(row.ppn)}`
+));
+const detail = computed(() => data.value[active.value]);
+const activeMonths = computed(() => data.value.filter(item => item.count));
+const values = computed(() => data.value.map(item => item[selected.value.field]));
+const hasValues = computed(() => values.value.some(value => value !== 0));
+const axis = computed(() => chartScale(values.value));
+const peak = computed(() => activeMonths.value.reduce((best, row) =>
+  row[selected.value.field] > best[selected.value.field] ? row : best));
+const average = computed(() => values.value.reduce((sum, value) => sum + value, 0) / activeMonths.value.length);
+watch([data, selected], () => { active.value = null; });
 
-const selectedYear = computed(() => store.selectedFiscalYear.value || String(new Date().getFullYear()));
-const shortYear = computed(() => {
-  const y = selectedYear.value;
-  return y === 'all' ? 'All' : y.slice(-2);
+const left = computed(() => Math.max(40, width.value / 24));
+const right = computed(() => Math.max(14, width.value / 24));
+const step = computed(() => (width.value - left.value - right.value) / 11);
+const x = i => left.value + i * step.value;
+function fraction(value) {
+  const { top, bottom } = axis.value;
+  return (top - value) / (top - bottom);
+}
+const plotY = ratio => 10 + ratio * (height.value - 36);
+const y = value => plotY(fraction(value));
+
+// Animasikan posisi relatif agar perubahan skala dan ukuran layar tetap selaras.
+const positions = useTransition(() => values.value.map(fraction), {
+  duration: 420,
+  easing: [0.22, 0.75, 0.25, 1],
+  disabled: () => motion.value === 'reduce' || !hasValues.value,
 });
+const points = computed(() => positions.value.map((ratio, index) => ({ x: x(index), y: plotY(ratio) })));
 
-// Dynamic monthly data aggregated from dashboardPrograms
-const monthlyData = computed(() => {
-  const progs = store.dashboardPrograms.value || [];
-  
-  return monthNames.map(m => {
-    let dpp = 0;
-    let ppn = 0;
-    let total = 0;
-
-    progs.forEach(p => {
-      const dateStr = p.program_date || p.due_date || '';
-      if (dateStr.length >= 7) {
-        const parts = dateStr.split('-');
-        if (parts[1] === m.num) {
-          dpp += Number(p.dpp) || 0;
-          ppn += Number(p.ppn) || 0;
-          total += Number(p.total_invoice) || 0;
-        }
-      }
-    });
-
-    return {
-      month: `${m.name} ${shortYear.value}`,
-      dpp,
-      ppn,
-      total
-    };
+// Batasi kemiringan di titik balik agar kurva tidak melampaui nilai bulanan.
+const line = computed(() => {
+  const rows = points.value;
+  const slopes = rows.map((p, i) => {
+    const prev = p.y - (rows[i - 1]?.y ?? p.y);
+    const next = (rows[i + 1]?.y ?? p.y) - p.y;
+    return prev * next > 0 ? 2 * prev * next / (prev + next) : 0;
   });
+  const third = step.value / 3;
+  return rows.map((p, i) => {
+    if (!i) return `M ${p.x} ${p.y}`;
+    const prev = rows[i - 1];
+    return `C ${prev.x + third} ${prev.y + slopes[i - 1] / 3} ${p.x - third} ${p.y - slopes[i] / 3} ${p.x} ${p.y}`;
+  }).join(' ');
 });
-
-const hoveredMonth = computed(() => {
-  return (hoveredIndex.value !== null && monthlyData.value[hoveredIndex.value]) ? monthlyData.value[hoveredIndex.value] : null;
-});
-
-const maxVal = computed(() => {
-  const highest = monthlyData.value.reduce((acc, m) => Math.max(acc, m.total, m.dpp, m.ppn), 0);
-  if (highest <= 0) return 2000000000;
-  return Math.max(2000000000, Math.ceil((highest * 1.15) / 500000000) * 500000000);
-});
-
-function getX(idx) {
-  const startX = 85;
-  const step = 56;
-  return startX + idx * step;
-}
-
-function getY(value) {
-  const baseline = 142;
-  const availableHeight = 112; // 142 - 30
-  const ratio = Math.min(1, Math.max(0, value / maxVal.value));
-  return baseline - (ratio * availableHeight);
-}
-
-const trendLinePath = computed(() => {
-  return monthlyData.value.reduce((path, item, idx) => {
-    const x = getX(idx);
-    const y = getY(item.total);
-    return idx === 0 ? `M ${x} ${y}` : `${path} L ${x} ${y}`;
-  }, '');
-});
+const area = computed(() => `${line.value} L ${x(11)} ${y(0)} L ${x(0)} ${y(0)} Z`);
 </script>
 
 <style scoped>
-/* Rise-up animation for bars with transform-origin at bottom */
-.chart-bar {
-  transform-box: fill-box;
-  transform-origin: bottom center;
-  animation: barRise 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: calc(var(--i, 0) * 0.045s);
-}
-
-@keyframes barRise {
-  from {
-    transform: scaleY(0);
-    opacity: 0.2;
+@media (prefers-reduced-motion: no-preference) {
+  .trend {
+    animation: draw-trend 950ms cubic-bezier(.32, .4, .26, 1) backwards;
   }
-  to {
-    transform: scaleY(1);
-    opacity: 1;
+  .trend.waiting {
+    animation-play-state: paused;
+  }
+  .trend path, .trend circle, stop {
+    transition: stroke 320ms, stop-color 320ms, r 140ms;
   }
 }
 
-/* SVG Line Draw-in animation */
-.chart-line {
-  stroke-dasharray: 1000;
-  stroke-dashoffset: 1000;
-  animation: lineDraw 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s forwards;
-}
-
-@keyframes lineDraw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-/* Pop-in animation for dots */
-.chart-dot {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: dotPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  animation-delay: calc(0.35s + var(--i, 0) * 0.05s);
-}
-
-@keyframes dotPop {
-  from {
-    transform: scale(0);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1);
-    opacity: 1;
-  }
+@keyframes draw-trend {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
 }
 </style>

@@ -2,7 +2,7 @@
   <div class="space-y-6 max-w-4xl">
     <!-- Header -->
     <div>
-      <h1 class="text-2xl font-bold tracking-tight text-[#17201E] dark:text-slate-100">
+      <h1 class="page-title text-[#17201E] dark:text-slate-100">
         Pengaturan Sistem
       </h1>
       <p class="text-sm text-[#66736F] dark:text-slate-400 mt-1">
@@ -31,15 +31,12 @@
               : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 bg-slate-50/50 dark:bg-slate-900/40'"
             @click="setTheme(false)"
           >
-            <div class="w-10 h-10 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-              <Sun class="w-5 h-5" />
-            </div>
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between">
                 <span class="font-semibold text-xs text-slate-900 dark:text-slate-100">Mode Terang (Light)</span>
                 <span v-if="!isDark" class="w-2 h-2 rounded-full bg-blue-600"></span>
               </div>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Tampilan bersih dengan latar belakang putih elegan
               </p>
             </div>
@@ -54,15 +51,12 @@
               : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 bg-slate-50/50 dark:bg-slate-900/40'"
             @click="setTheme(true)"
           >
-            <div class="w-10 h-10 rounded-lg bg-slate-800 text-blue-400 flex items-center justify-center shrink-0 border border-slate-700">
-              <Moon class="w-5 h-5" />
-            </div>
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between">
                 <span class="font-semibold text-xs text-slate-900 dark:text-slate-100">Mode Gelap (Dark)</span>
                 <span v-if="isDark" class="w-2 h-2 rounded-full bg-blue-600"></span>
               </div>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Nuansa slate gelap kontras tinggi yang ramah mata
               </p>
             </div>
@@ -147,7 +141,7 @@
 </template>
 
 <script setup>
-import { Sun, Moon } from 'lucide-vue-next';
+
 import { useDark } from '@vueuse/core';
 
 const isDark = useDark({

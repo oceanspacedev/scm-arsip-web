@@ -3,7 +3,7 @@
     <!-- Page Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
       <div>
-        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+        <h1 class="page-title text-slate-900 dark:text-slate-100">
           Manajemen User
         </h1>
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1">
@@ -11,22 +11,20 @@
         </p>
       </div>
 
-      <!-- Action: + Tambah User Button & Role Permission Shortcut -->
-      <div class="flex items-center gap-2.5 w-full sm:w-auto">
+      <!-- Tambah User dan pengaturan akses -->
+      <div class="flex flex-col items-center gap-2.5 w-full sm:w-auto sm:flex-row">
         <router-link
           to="/permissions"
           class="h-8.5 px-3 w-full sm:w-auto justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-xs transition-colors cursor-pointer flex items-center gap-1.5"
         >
-          <ShieldCheck class="w-3.5 h-3.5 text-slate-400" />
           <span>Atur Hak Akses Role</span>
         </router-link>
 
         <button
           type="button"
-          class="h-8.5 px-3.5 w-full sm:w-auto justify-center rounded-lg font-medium text-xs transition-colors cursor-pointer flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
+          class="btn-add w-full sm:w-auto"
           @click="openAddModal"
         >
-          <Plus class="w-4 h-4" />
           <span>Tambah User</span>
         </button>
       </div>
@@ -42,7 +40,7 @@
           @click="setActiveFilter('all')"
         >
           <span>Semua User</span>
-          <span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">
+          <span class="px-1.5 py-0.5 rounded text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">
             {{ allUsers.length }}
           </span>
         </button>
@@ -55,7 +53,7 @@
         >
           <span>Menunggu ACC</span>
           <span
-            class="px-1.5 py-0.5 rounded text-[10px] font-medium"
+            class="px-1.5 py-0.5 rounded text-xs font-medium"
             :class="pendingUsers.length > 0 ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'"
           >
             {{ pendingUsers.length }}
@@ -69,7 +67,7 @@
           @click="setActiveFilter('approved')"
         >
           <span>Aktif</span>
-          <span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">
+          <span class="px-1.5 py-0.5 rounded text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">
             {{ approvedUsers.length }}
           </span>
         </button>
@@ -81,91 +79,63 @@
           v-model="searchQuery"
           type="text"
           placeholder="Cari nama, email, atau no. WA..."
-          class="w-full h-8.5 pl-8.5 pr-3 text-xs rounded-lg border border-slate-200 dark:border-slate-700 focus:border-slate-400 dark:focus:border-slate-500 focus:ring-1 focus:ring-slate-300 dark:focus:ring-slate-600 focus:outline-hidden transition-colors placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+          class="w-full h-8.5 px-3 text-xs rounded-lg border border-slate-200 dark:border-slate-700 focus:border-slate-400 dark:focus:border-slate-500 focus:ring-1 focus:ring-slate-300 dark:focus:ring-slate-600 focus:outline-hidden transition-colors placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
         />
-        <Search class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
       </div>
     </div>
 
     <!-- Desktop Users Table (hidden md:block) -->
     <div class="hidden md:block bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs border-collapse min-w-[640px]">
+        <table class="data-table user-table">
           <thead>
-            <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">
-              <th class="py-3 px-4">Nama</th>
-              <th class="py-3 px-4">Email</th>
-              <th class="py-3 px-4">No. WhatsApp</th>
-              <th class="py-3 px-4">Peran</th>
-              <th class="py-3 px-4">Dibuat</th>
-              <th class="py-3 px-4">Status</th>
-              <th class="py-3 px-4 text-right">Aksi</th>
+            <tr class="whitespace-nowrap">
+              <th>Nama</th>
+              <th>Email</th>
+              <th>No. WhatsApp</th>
+              <th>Peran</th>
+              <th>Dibuat</th>
+              <th>Status</th>
+              <th class="text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60 text-slate-700 dark:text-slate-300">
+          <tbody>
             <tr
               v-for="user in filteredList"
               :key="user.id"
-              class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors"
             >
-              <!-- NAMA -->
-              <td class="py-3 px-4 font-semibold text-slate-900 dark:text-slate-100">
-                <div class="flex items-center gap-2.5">
-                  <div
-                    class="w-7 h-7 rounded-full flex items-center justify-center font-semibold text-[11px] shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
-                  >
-                    {{ getInitials(user.name) }}
-                  </div>
-                  <span class="truncate max-w-[180px] lg:max-w-none">{{ user.name }}</span>
-                </div>
-              </td>
+              <td class="min-w-28 wrap-anywhere">{{ user.name }}</td>
 
-              <!-- EMAIL -->
-              <td class="py-3 px-4 font-mono text-slate-500 dark:text-slate-400 text-xs">
-                {{ user.email }}
-              </td>
+              <td class="min-w-36 wrap-anywhere">{{ user.email }}</td>
 
               <!-- NO. WHATSAPP -->
-              <td class="py-3 px-4 font-mono text-slate-700 dark:text-slate-300 text-xs whitespace-nowrap font-medium">
+              <td class="whitespace-nowrap">
                 {{ user.phone || '-' }}
               </td>
 
-              <!-- PERAN -->
-              <td class="py-3 px-4 whitespace-nowrap">
-                <span class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
-                  {{ user.role }}
-                </span>
-              </td>
+              <td>{{ user.role }}</td>
 
               <!-- DIBUAT -->
-              <td class="py-3 px-4 text-slate-500 dark:text-slate-400 whitespace-nowrap">
+              <td class="whitespace-nowrap">
                 {{ formatDate(user.registered_at) }}
               </td>
 
               <!-- STATUS -->
-              <td class="py-3 px-4 whitespace-nowrap">
-                <span class="inline-flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300 font-medium">
-                  <span
-                    class="w-1.5 h-1.5 rounded-full"
-                    :class="{
-                      'bg-emerald-500': user.status === 'approved',
-                      'bg-amber-500': user.status === 'pending',
-                      'bg-slate-400': user.status === 'rejected'
-                    }"
-                  ></span>
-                  <span>{{ user.status === 'approved' ? 'Aktif' : user.status === 'pending' ? 'Menunggu ACC' : 'Nonaktif' }}</span>
+              <td class="whitespace-nowrap">
+                <span class="status-badge" :class="user.status === 'approved' ? 'status-green' : user.status === 'pending' ? 'status-amber' : 'status-neutral'">
+                  {{ user.status === 'approved' ? 'Aktif' : user.status === 'pending' ? 'Menunggu ACC' : 'Nonaktif' }}
                 </span>
               </td>
 
               <!-- AKSI -->
-              <td class="py-3 px-4 text-right whitespace-nowrap">
-                <div class="inline-flex items-center gap-1.5" v-if="user.email !== 'admin@scm.corp'">
+              <td class="text-right">
+                <div class="inline-flex flex-wrap justify-end min-w-28 items-center gap-1" v-if="user.email !== 'admin@scm.corp'">
                   <!-- Pending -> ACC -->
                   <button
                     v-if="user.status === 'pending'"
                     type="button"
                     :disabled="processingId === user.id"
-                    class="h-7 px-2.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-60 flex items-center gap-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
+                    class="h-7 px-2.5 rounded-md transition-colors cursor-pointer disabled:opacity-60 flex items-center gap-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
                     @click="handleApprove(user)"
                   >
                     <span v-if="processingId === user.id" class="w-3 h-3 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin"></span>
@@ -177,7 +147,7 @@
                     v-else-if="user.status === 'approved'"
                     type="button"
                     :disabled="processingId === user.id"
-                    class="h-7 px-2.5 rounded-md text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50"
+                    class="h-7 px-2.5 rounded-md hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer disabled:opacity-50"
                     @click="handleReject(user)"
                   >
                     Nonaktifkan
@@ -188,35 +158,35 @@
                     v-else
                     type="button"
                     :disabled="processingId === user.id"
-                    class="h-7 px-2.5 rounded-md text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50"
+                    class="h-7 px-2.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer disabled:opacity-50"
                     @click="handleApprove(user)"
                   >
                     Aktifkan
                   </button>
 
-                  <!-- Edit Icon Button -->
                   <button
                     type="button"
                     :disabled="processingId === user.id"
-                    class="p-1.5 rounded-md text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer flex items-center justify-center disabled:opacity-50"
+                    class="row-action disabled:opacity-50"
                     @click="openEditModal(user)"
                     title="Ubah Pengguna"
+                    :aria-label="'Ubah ' + user.name"
                   >
-                    <Pencil class="w-3.5 h-3.5" />
+                    <SquarePen aria-hidden="true" />
                   </button>
 
-                  <!-- Trash Delete Icon Button -->
                   <button
                     type="button"
                     :disabled="processingId === user.id"
-                    class="p-1.5 rounded-md text-slate-400 hover:text-red-600 dark:hover:text-rose-400 hover:bg-red-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer flex items-center justify-center disabled:opacity-50"
+                    class="row-action row-action-danger disabled:opacity-50"
                     @click="promptDelete(user)"
                     title="Hapus Akun"
+                    :aria-label="'Hapus akun ' + user.name"
                   >
-                    <Trash2 class="w-3.5 h-3.5" />
+                    <Trash2 aria-hidden="true" />
                   </button>
                 </div>
-                <span v-else class="text-[11px] text-slate-400 font-medium">
+                <span v-else class="text-slate-400">
                   Super Admin
                 </span>
               </td>
@@ -224,9 +194,8 @@
 
             <!-- Empty State Desktop -->
             <tr v-if="filteredList.length === 0">
-              <td colspan="7" class="py-12 text-center text-slate-400 dark:text-slate-500">
-                <Users class="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
-                <p class="font-medium text-slate-600 dark:text-slate-300">Tidak ada data pengguna yang sesuai.</p>
+              <td colspan="7" class="text-center">
+                <p class="table-meta">Tidak ada data pengguna yang sesuai.</p>
               </td>
             </tr>
           </tbody>
@@ -241,20 +210,15 @@
         :key="user.id"
         class="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 space-y-3 transition-colors"
       >
-        <!-- Card Top: Avatar, Name, Role & Status -->
+        <!-- Card Top: Name, Role & Status -->
         <div class="flex items-start justify-between gap-2.5">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div
-              class="w-8 h-8 rounded-full flex items-center justify-center font-semibold text-xs shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
-            >
-              {{ getInitials(user.name) }}
-            </div>
             <div class="min-w-0">
               <h3 class="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate leading-tight">
                 {{ user.name }}
               </h3>
               <div class="flex items-center gap-1.5 mt-0.5">
-                <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                <span class="px-2 py-0.5 rounded text-xs font-medium bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
                   {{ user.role }}
                 </span>
               </div>
@@ -263,14 +227,6 @@
 
           <!-- Status Badge -->
           <span class="inline-flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300 font-medium shrink-0">
-            <span
-              class="w-1.5 h-1.5 rounded-full"
-              :class="{
-                'bg-emerald-500': user.status === 'approved',
-                'bg-amber-500': user.status === 'pending',
-                'bg-slate-400': user.status === 'rejected'
-              }"
-            ></span>
             <span>{{ user.status === 'approved' ? 'Aktif' : user.status === 'pending' ? 'Menunggu' : 'Nonaktif' }}</span>
           </span>
         </div>
@@ -278,17 +234,14 @@
         <!-- Card Middle: Contact & Info -->
         <div class="rounded-lg p-2.5 space-y-1.5 text-xs text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800">
           <div class="flex items-center gap-2 truncate">
-            <Mail class="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span class="font-mono text-[11px] truncate select-all text-slate-700 dark:text-slate-300">{{ user.email }}</span>
+            <span class="font-mono text-xs truncate select-all text-slate-700 dark:text-slate-300">{{ user.email }}</span>
           </div>
 
           <div v-if="user.phone" class="flex items-center gap-2 truncate">
-            <Phone class="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span class="font-mono text-[11px] text-slate-700 dark:text-slate-300">{{ user.phone }}</span>
+            <span class="font-mono text-xs text-slate-700 dark:text-slate-300">{{ user.phone }}</span>
           </div>
 
-          <div class="flex items-center gap-2 text-slate-400 dark:text-slate-500 text-[10px]">
-            <Calendar class="w-3.5 h-3.5 shrink-0" />
+          <div class="flex items-center gap-2 text-slate-400 dark:text-slate-500 text-xs">
             <span>Terdaftar: {{ formatDate(user.registered_at) }}</span>
           </div>
         </div>
@@ -296,7 +249,7 @@
         <!-- Card Bottom: Action Buttons -->
         <div class="pt-2 flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800">
           <div v-if="user.email === 'admin@scm.corp'">
-            <span class="text-[11px] text-slate-400 font-medium">
+            <span class="text-xs text-slate-400 font-medium">
               Super Admin Sistem
             </span>
           </div>
@@ -311,7 +264,6 @@
                 @click="openEditModal(user)"
                 title="Ubah Pengguna"
               >
-                <Pencil class="w-3.5 h-3.5" />
                 <span>Ubah</span>
               </button>
 
@@ -322,7 +274,6 @@
                 @click="promptDelete(user)"
                 title="Hapus Akun"
               >
-                <Trash2 class="w-3.5 h-3.5" />
                 <span>Hapus</span>
               </button>
             </div>
@@ -337,7 +288,6 @@
                 @click="handleApprove(user)"
               >
                 <span v-if="processingId === user.id" class="w-3 h-3 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin"></span>
-                <Check v-else class="w-3.5 h-3.5" />
                 <span>ACC Akun</span>
               </button>
 
@@ -360,7 +310,6 @@
                 class="h-7 px-3 rounded-md text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1"
                 @click="handleApprove(user)"
               >
-                <Check class="w-3.5 h-3.5" />
                 <span>Aktifkan</span>
               </button>
             </div>
@@ -373,7 +322,6 @@
         v-if="filteredList.length === 0"
         class="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-8 text-center text-slate-400 dark:text-slate-500"
       >
-        <Users class="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
         <p class="font-medium text-slate-600 dark:text-slate-300 text-xs">Tidak ada data pengguna yang sesuai.</p>
       </div>
     </div>
@@ -401,7 +349,7 @@
               class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               @click="isAddModalOpen = false"
             >
-              <X class="w-4 h-4" />
+              Tutup
             </button>
           </div>
 
@@ -411,7 +359,6 @@
               v-if="addError"
               class="p-2.5 rounded-lg bg-red-50 dark:bg-rose-950/60 border border-red-200 dark:border-rose-900 text-xs text-red-700 dark:text-rose-300 flex items-center gap-2"
             >
-              <AlertCircle class="w-4 h-4 shrink-0" />
               <span>{{ addError }}</span>
             </div>
 
@@ -486,7 +433,7 @@
             </div>
 
             <!-- Footer Buttons -->
-            <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800 shrink-0">
+            <div class="pt-3 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800 shrink-0">
               <button
                 type="button"
                 class="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
@@ -497,10 +444,10 @@
 
               <button
                 type="submit"
-                class="px-4 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-60 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
+                class="btn-save"
                 :disabled="isSubmitting"
               >
-                <span v-if="isSubmitting" class="w-3.5 h-3.5 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin"></span>
+                <span v-if="isSubmitting" class="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
                 <span v-else>Simpan & Buat Akun</span>
               </button>
             </div>
@@ -532,7 +479,7 @@
               class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               @click="isEditModalOpen = false"
             >
-              <X class="w-4 h-4" />
+              Tutup
             </button>
           </div>
 
@@ -542,7 +489,6 @@
               v-if="editError"
               class="p-2.5 rounded-lg bg-red-50 dark:bg-rose-950/60 border border-red-200 dark:border-rose-900 text-xs text-red-700 dark:text-rose-300 flex items-center gap-2"
             >
-              <AlertCircle class="w-4 h-4 shrink-0" />
               <span>{{ editError }}</span>
             </div>
 
@@ -631,7 +577,7 @@
             </div>
 
             <!-- Footer Buttons -->
-            <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800 shrink-0">
+            <div class="pt-3 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800 shrink-0">
               <button
                 type="button"
                 :disabled="isEditing"
@@ -643,10 +589,10 @@
 
               <button
                 type="submit"
-                class="px-4 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-60 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
+                class="btn-save"
                 :disabled="isEditing"
               >
-                <span v-if="isEditing" class="w-3.5 h-3.5 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin"></span>
+                <span v-if="isEditing" class="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
                 <span v-else>Simpan Perubahan</span>
               </button>
             </div>
@@ -663,9 +609,6 @@
         @click.self="userToDelete = null"
       >
         <div class="w-full max-w-sm bg-white dark:bg-[#111827] rounded-xl shadow-xl border border-slate-200 dark:border-slate-800 p-5 text-center space-y-3.5">
-          <div class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 flex items-center justify-center mx-auto">
-            <Trash2 class="w-5 h-5 text-red-600 dark:text-rose-400" />
-          </div>
 
           <div class="space-y-1">
             <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -679,7 +622,7 @@
           <div class="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-lg border border-slate-200 dark:border-slate-800 text-left text-xs space-y-1 text-slate-600 dark:text-slate-300">
             <div class="flex justify-between">
               <span class="text-slate-500 dark:text-slate-400">Email:</span>
-              <span class="font-mono text-slate-800 dark:text-slate-200 text-[11px] truncate max-w-[180px]">{{ userToDelete.email }}</span>
+              <span class="font-mono text-slate-800 dark:text-slate-200 text-xs truncate max-w-[180px]">{{ userToDelete.email }}</span>
             </div>
             <div class="flex justify-between">
               <span class="text-slate-500 dark:text-slate-400">Peran:</span>
@@ -716,7 +659,8 @@
 <script setup>
 import { ref, computed, reactive, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { Plus, Search, Trash2, X, AlertCircle, Users, Eye, EyeOff, Mail, Phone, Calendar, Check, Pencil, ShieldCheck } from 'lucide-vue-next';
+import { SquarePen, Trash2 } from '@lucide/vue';
+
 import { useTaxStore } from '../store/taxStore';
 
 const route = useRoute();
@@ -815,17 +759,6 @@ const filteredList = computed(() => {
 
   return list;
 });
-
-function getAvatarColorClass(role) {
-  return 'bg-slate-100 text-slate-700 border border-slate-200';
-}
-
-function getInitials(name) {
-  if (!name) return 'U';
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
 
 function getRoleBadgeClass(role) {
   const r = (role || '').toLowerCase();

@@ -1,113 +1,124 @@
 <template>
-  <div class="space-y-5 select-none">
-    <!-- Header with Title & Fiscal Year Filter -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
-      <div class="min-w-0">
-        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-          Dashboard Program SCM
-        </h1>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-          Ringkasan arsip dokumen & rekap perpajakan program
+  <div class="@container/dashboard space-y-4">
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-1">
+      <div>
+        <h1 class="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">Dashboard Program SCM</h1>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          {{ demo ? 'Simulasi dengan data contoh. Arsip asli tidak berubah.' : 'Ringkasan invoice, pajak, dan kelengkapan dokumen' }}
         </p>
       </div>
-
-      <!-- Fiscal Year Filter Dropdown -->
-      <div class="relative self-start sm:self-auto">
-        <button
-          type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-          @click="showYearMenu = !showYearMenu"
-        >
-          <span>{{ currentYearLabel }}</span>
-          <ChevronDown class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 ml-0.5 transition-transform" :class="{ 'rotate-180': showYearMenu }" />
-        </button>
-
-        <div
-          v-if="showYearMenu"
-          class="absolute right-0 mt-1.5 w-48 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xl py-1.5 z-30 text-xs animate-in fade-in zoom-in-95 duration-100"
-        >
-          <button
-            v-for="yr in yearOptions"
-            :key="yr.value"
-            type="button"
-            class="w-full text-left px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/80 flex items-center justify-between cursor-pointer transition-colors"
-            :class="selectedYear === yr.value ? 'font-medium text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-800/60' : 'text-slate-700 dark:text-slate-300'"
-            @click="chooseYear(yr.value)"
-          >
-            <span>{{ yr.label }}</span>
-            <Check v-if="selectedYear === yr.value" class="w-3.5 h-3.5 text-slate-900 dark:text-slate-100" />
+      <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+        <div role="group" aria-label="Sumber data" class="flex rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
+          <button v-for="source in sources" :key="source.label" type="button"
+            class="cursor-pointer rounded-md px-3 py-1.5 hover:bg-slate-50 aria-pressed:bg-blue-600 aria-pressed:text-white dark:hover:bg-slate-800 dark:aria-pressed:bg-blue-600"
+            :aria-pressed="demo === source.demo" @click="setDemo(source.demo)">
+            {{ source.label }}
           </button>
         </div>
+        <select v-model="selectedYear" aria-label="Tahun pajak" class="h-[42px] cursor-pointer rounded-lg border border-slate-200 bg-white px-2 dark:border-slate-700 dark:bg-slate-900">
+          <option v-for="year in years" :key="year" :value="year">Tahun pajak {{ year }}</option>
+          <option value="all">Semua tahun</option>
+        </select>
       </div>
+    </header>
+
+    <DashboardMetricCards :metrics="metrics" />
+
+    <div class="grid min-w-0 grid-cols-1 gap-4 @[850px]/dashboard:grid-cols-[minmax(0,1.65fr)_minmax(320px,1fr)]">
+      <MonthlyTaxChart :programs="programs" :year="selectedYear" :class="{ '@[850px]/dashboard:row-span-2': shortList }" />
+      <TopSuppliersChart :suppliers="suppliers" />
+
+      <section v-if="metrics.totalPrograms" class="@container rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-gray-900"
+        :class="{ '@[850px]/dashboard:col-span-2': !shortList }">
+        <div class="grid items-center gap-4 @[700px]:grid-cols-[auto_1fr]">
+          <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">Kelengkapan dokumen</h2>
+          <div ref="progress" aria-hidden="true" class="progress flex h-2.5 gap-0.5 overflow-hidden rounded-full @[700px]:order-last @[700px]:col-span-2"
+            :class="{ waiting: !progressVisible }">
+            <div v-for="item in statuses.filter(s => s.count)" :key="item.name" :class="item.color" :style="{ flex: item.count }"></div>
+          </div>
+          <ul class="flex flex-col gap-x-5 gap-y-2.5 text-xs text-slate-600 @[700px]:flex-row @[700px]:justify-end dark:text-slate-300">
+            <li v-for="item in statuses" :key="item.name" class="flex items-center gap-2">
+              <span :class="item.color" class="size-2 rounded-full"></span>
+              {{ item.name }} <strong class="ml-auto font-semibold text-slate-900 dark:text-white">{{ item.count }}</strong>
+            </li>
+          </ul>
+        </div>
+      </section>
     </div>
 
-    <!-- 4 Metric Cards Row matching screenshot -->
-    <DashboardMetricCards />
-
-    <!-- Two Charts Grid Row matching screenshot -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-      <!-- Left (Rekap DPP & PPN per Bulan) -->
-      <div class="lg:col-span-7 xl:col-span-8 flex flex-col">
-        <MonthlyTaxChart class="h-full" />
-      </div>
-
-      <!-- Right (Supplier Teratas) -->
-      <div class="lg:col-span-5 xl:col-span-4 flex flex-col">
-        <TopSuppliersChart class="h-full" />
-      </div>
-    </div>
-
-    <!-- Bottom Section: Peringatan Dokumen Belum Lengkap -->
-    <div>
-      <IncompleteAlertSection />
-    </div>
+    <IncompleteAlertSection v-if="!demo && metrics.totalPrograms" />
   </div>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
-import { Check, ChevronDown } from 'lucide-vue-next';
+import { computed, ref, useTemplateRef } from 'vue';
+import { useElementVisibility } from '@vueuse/core';
+import { useRoute, useRouter } from 'vue-router';
 import DashboardMetricCards from '../components/dashboard/DashboardMetricCards.vue';
 import MonthlyTaxChart from '../components/dashboard/MonthlyTaxChart.vue';
 import TopSuppliersChart from '../components/dashboard/TopSuppliersChart.vue';
 import IncompleteAlertSection from '../components/dashboard/IncompleteAlertSection.vue';
-import { useTaxStore } from '../store/taxStore';
+import { getProgramYear, summarizeDashboard, useTaxStore } from '../store/taxStore';
+import { examplePrograms, supplierRanking } from '../utils/dashboard';
 
 const store = useTaxStore();
-const showYearMenu = ref(false);
-
-const selectedYear = computed(() => store.state.selectedFiscalYear || String(new Date().getFullYear()));
-
-const yearOptions = computed(() => {
-  // Kumpulkan semua tahun dari data program
-  const years = new Set();
-  (store.programs?.value || []).forEach(p => {
-    const date = p.program_date || p.due_date || '';
-    const yr = String(date).slice(0, 4);
-    if (yr && /^\d{4}$/.test(yr)) years.add(yr);
-  });
-
-  // Selalu tampilkan tahun saat ini dan 2 tahun sebelumnya
-  const currentYear = new Date().getFullYear();
-  for (let y = currentYear; y >= currentYear - 2; y--) {
-    years.add(String(y));
-  }
-
-  const sortedYears = Array.from(years).sort((a, b) => Number(b) - Number(a));
-
-  return [
-    ...sortedYears.map(y => ({ value: y, label: `Tahun Pajak ${y}` })),
-    { value: 'all', label: 'Semua Tahun Pajak' }
-  ];
-});
-
-const currentYearLabel = computed(() => {
-  const found = yearOptions.value.find(o => o.value === selectedYear.value);
-  return found ? found.label : `Tahun Pajak ${selectedYear.value}`;
-});
-
-function chooseYear(yr) {
-  store.setFiscalYear(yr);
-  showYearMenu.value = false;
+const route = useRoute();
+const router = useRouter();
+const sources = [{ label: 'Data arsip', demo: false }, { label: 'Data contoh', demo: true }];
+const demo = computed(() => route.query.demo === '1');
+function setDemo(value) {
+  router.replace({ query: { ...route.query, demo: value ? '1' : undefined } });
 }
+
+const currentYear = new Date().getFullYear();
+const demoYears = [0, 1, 2].map(n => String(currentYear - n));
+const demoYear = ref(demoYears[0]);
+const selectedYear = computed({
+  get: () => demo.value ? demoYear.value : store.selectedFiscalYear.value,
+  set: year => {
+    if (demo.value) demoYear.value = year;
+    else store.setFiscalYear(year);
+  },
+});
+const years = computed(() => {
+  if (demo.value) return demoYears;
+  const options = new Set(demoYears);
+  for (const program of store.programs.value) {
+    const year = getProgramYear(program.program_date || program.due_date);
+    if (year) options.add(year);
+  }
+  return [...options].sort().reverse();
+});
+const programs = computed(() => {
+  if (!demo.value) return store.dashboardPrograms.value;
+  return demoYear.value === 'all' ? demoYears.flatMap(examplePrograms) : examplePrograms(demoYear.value);
+});
+const metrics = computed(() => demo.value ? summarizeDashboard(programs.value) : store.summaryMetrics.value);
+const suppliers = computed(() => supplierRanking(programs.value).slice(0, 6));
+const shortList = computed(() => suppliers.value.length > 0 && suppliers.value.length <= 3);
+const progressVisible = useElementVisibility(useTemplateRef('progress'));
+const statuses = computed(() => [
+  { name: 'Lengkap', count: metrics.value.lengkapCount, color: 'bg-emerald-500' },
+  { name: 'Sebagian', count: metrics.value.sebagianCount, color: 'bg-amber-400' },
+  { name: 'Belum ada dokumen', count: metrics.value.belumLengkapCount, color: 'bg-rose-400' },
+]);
 </script>
+
+<style scoped>
+@media (prefers-reduced-motion: no-preference) {
+  .progress {
+    animation: show-progress 680ms cubic-bezier(.22, .75, .25, 1) 100ms backwards;
+  }
+  .progress.waiting {
+    animation-play-state: paused;
+  }
+  .progress > div {
+    transition: flex-grow 420ms ease-out;
+  }
+}
+
+@keyframes show-progress {
+  from { clip-path: inset(0 100% 0 0 round 1rem); }
+  to { clip-path: inset(0 0 0 0 round 1rem); }
+}
+</style>

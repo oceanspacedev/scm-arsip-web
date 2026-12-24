@@ -8,12 +8,6 @@
           borderClass
         ]"
       >
-        <div :class="['p-1 rounded-full shrink-0', iconBgClass]">
-          <Check v-if="notification.type === 'success'" class="w-3.5 h-3.5 text-[#15803D]" />
-          <AlertTriangle v-else-if="notification.type === 'warning'" class="w-3.5 h-3.5 text-[#B45309]" />
-          <Info v-else class="w-3.5 h-3.5 text-[#0F766E]" />
-        </div>
-
         <div class="flex-1 pr-2">
           <p class="font-medium text-[#17201E] leading-snug">
             {{ notification.message }}
@@ -25,7 +19,7 @@
           class="text-[#66736F] hover:text-[#17201E] p-0.5 rounded cursor-pointer"
           @click="dismiss"
         >
-          <X class="w-3.5 h-3.5" />
+          Tutup
         </button>
       </div>
     </div>
@@ -34,7 +28,7 @@
 
 <script setup>
 import { computed } from 'vue';
-import { Check, AlertTriangle, Info, X } from 'lucide-vue-next';
+
 import { useTaxStore } from '../../store/taxStore';
 
 const store = useTaxStore();
@@ -45,13 +39,6 @@ const borderClass = computed(() => {
   if (notification.value.type === 'success') return 'border-[#BBF7D0]';
   if (notification.value.type === 'warning') return 'border-[#FDE68A]';
   return 'border-[#CCFBF1]';
-});
-
-const iconBgClass = computed(() => {
-  if (!notification.value) return 'bg-[#F4F6F5]';
-  if (notification.value.type === 'success') return 'bg-[#F0FDF4]';
-  if (notification.value.type === 'warning') return 'bg-[#FFFBEB]';
-  return 'bg-[#F0FDFA]';
 });
 
 function dismiss() {

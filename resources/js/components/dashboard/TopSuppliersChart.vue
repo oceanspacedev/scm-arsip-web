@@ -1,120 +1,51 @@
 <template>
-  <div class="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between">
-    <!-- Header -->
-    <div class="mb-4">
-      <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">
-        Supplier Teratas
-      </h3>
-      <p class="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-        Berdasarkan nilai invoice
-      </p>
-    </div>
+  <section class="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-gray-900">
+    <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">Supplier teratas</h2>
+    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Berdasarkan total nilai invoice</p>
 
-    <!-- Horizontal Bars Container -->
-    <div class="space-y-2.5 relative my-auto">
-      <div
-        v-for="(supplier, idx) in suppliers"
-        :key="supplier.name"
-        class="flex items-center text-xs group cursor-pointer"
-        @mouseenter="hoveredSupplier = supplier"
-        @mouseleave="hoveredSupplier = null"
-      >
-        <!-- Label Left (PT Unilever Ind...) -->
-        <div class="w-28 sm:w-32 shrink-0 text-right pr-3 truncate text-[11px] text-slate-600 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-slate-200 transition-colors">
-          {{ supplier.name }}
+    <ol v-if="suppliers.length" ref="list" class="mt-5 flex flex-1 flex-col gap-4" :class="{ 'justify-between': suppliers.length >= 4, waiting: !visible }">
+      <li v-for="(supplier, i) in suppliers" :key="supplier.name">
+        <div class="flex items-baseline justify-between gap-3 text-xs">
+          <span class="truncate text-slate-700 dark:text-slate-200" :title="supplier.name">{{ supplier.name }}</span>
+          <span class="shrink-0 font-medium text-slate-900 tabular-nums dark:text-slate-100">{{ formatRupiah(supplier.value) }}</span>
         </div>
-
-        <!-- Bar Track & Fill -->
-        <div class="flex-1 bg-slate-50 dark:bg-slate-800/80 rounded-r h-6 relative flex items-center overflow-hidden border-l border-slate-300 dark:border-slate-700">
-          <div
-            class="supplier-bar h-full rounded-r transition-all duration-300 group-hover:brightness-110 flex items-center justify-end pr-2"
-            :style="{
-              width: (supplier.value / maxVal) * 100 + '%',
-              backgroundColor: supplierColors[idx] || '#79BEAC',
-              '--delay': (idx * 0.08) + 's'
-            }"
-          >
-            <!-- Optional inline value display on hover -->
-            <span
-              v-if="hoveredSupplier?.name === supplier.name"
-              class="text-[10px] font-mono font-bold text-white drop-shadow-xs"
-            >
-              {{ formatShort(supplier.value) }}
-            </span>
-          </div>
+        <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800" aria-hidden="true">
+          <div class="supplier-bar h-full rounded-full bg-blue-600 dark:bg-blue-400"
+            :style="{ width: barWidth(supplier.value), opacity: 1 - i * 0.09, animationDelay: i * 55 + 'ms' }"></div>
         </div>
-      </div>
-    </div>
-
-    <!-- Bottom X-axis Ticks -->
-    <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[10px] font-mono text-slate-400 dark:text-slate-500 pl-24 sm:pl-32">
-      <span>Rp 0</span>
-      <span class="hidden sm:inline">{{ formatShort(maxVal * 0.25) }}</span>
-      <span>{{ formatShort(maxVal * 0.5) }}</span>
-      <span class="hidden sm:inline">{{ formatShort(maxVal * 0.75) }}</span>
-      <span>{{ formatShort(maxVal) }}</span>
-    </div>
-  </div>
+      </li>
+    </ol>
+    <p v-else class="my-auto py-10 text-center text-sm text-slate-500 dark:text-slate-400">Belum ada data supplier.</p>
+  </section>
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
-import { useTaxStore } from '../../store/taxStore';
+import { useTemplateRef } from 'vue';
+import { useElementVisibility } from '@vueuse/core';
+import { formatRupiah } from '../../store/taxStore';
 
-const store = useTaxStore();
-const hoveredSupplier = ref(null);
-
-// Color gradient from primary blue to soft tints
-const supplierColors = [
-  '#2563EB', // Top 1: Brand Blue
-  '#3B82F6', // Top 2
-  '#60A5FA', // Top 3
-  '#93C5FD', // Top 4
-  '#BFDBFE', // Top 5
-  '#DBEAFE', // Top 6
-];
-
-const suppliers = computed(() => {
-  const map = new Map();
-  (store.dashboardPrograms.value || []).forEach(p => {
-    const name = p.supplier || 'Lainnya';
-    const current = map.get(name) || 0;
-    map.set(name, current + (Number(p.total_invoice) || 0));
-  });
-
-  return Array.from(map.entries())
-    .map(([name, value]) => ({ name, value }))
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 6);
-});
-
-const maxVal = computed(() => {
-  if (suppliers.value.length === 0) return 1000000000;
-  return Math.max(...suppliers.value.map(s => s.value), 1000000);
-});
-
-function formatShort(val) {
-  if (val >= 1000000000) return 'Rp ' + (val / 1000000000).toFixed(1) + ' M';
-  if (val >= 1000000) return 'Rp ' + (val / 1000000).toFixed(0) + ' Jt';
-  return 'Rp ' + Math.round(val).toLocaleString('id-ID');
+const props = defineProps({ suppliers: { type: Array, required: true } });
+const visible = useElementVisibility(useTemplateRef('list'));
+function barWidth(value) {
+  const largest = props.suppliers[0]?.value;
+  return largest > 0 ? Math.max(0, value / largest * 100) + '%' : '0%';
 }
 </script>
 
 <style scoped>
-.supplier-bar {
-  transform-origin: left center;
-  animation: growBar 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: var(--delay, 0s);
+@media (prefers-reduced-motion: no-preference) {
+  .supplier-bar {
+    transform-origin: left;
+    animation: grow-bar 620ms cubic-bezier(.22, .75, .25, 1) backwards;
+    transition: width 420ms cubic-bezier(.22, .75, .25, 1), opacity 320ms;
+  }
+  .waiting .supplier-bar {
+    animation-play-state: paused;
+  }
 }
 
-@keyframes growBar {
-  from {
-    transform: scaleX(0);
-    opacity: 0.3;
-  }
-  to {
-    transform: scaleX(1);
-    opacity: 1;
-  }
+@keyframes grow-bar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 </style>

@@ -111,7 +111,7 @@ class AdminUserController extends Controller
     {
         $user = User::findOrFail($id);
 
-        $adminId = Auth::id() ?: User::where('role', 'Admin SCM')->value('id');
+        $adminId = Auth::id();
 
         $user->update([
             'status' => 'approved',

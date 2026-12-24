@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
+use Tests\ScmApiTestCase;
 
-class RolePermissionsTest extends TestCase
+class RolePermissionsTest extends ScmApiTestCase
 {
     public function test_can_get_role_permissions(): void
     {

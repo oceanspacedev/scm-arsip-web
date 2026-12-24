@@ -3,7 +3,7 @@
     <!-- Page Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
-        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+        <h1 class="page-title text-slate-900 dark:text-slate-100">
           Data Master
         </h1>
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -18,7 +18,6 @@
           @click="openResetModal"
           title="Reset semua data master ke pengaturan default sistem"
         >
-          <RotateCcw class="w-3.5 h-3.5 text-slate-400" />
           <span>Reset Default</span>
         </button>
       </div>
@@ -39,7 +38,7 @@
         >
           <span>{{ tab.label }}</span>
           <span
-            class="text-[11px] tabular-nums"
+            class="text-xs tabular-nums"
             :class="activeTab === tab.id ? 'text-slate-500 dark:text-slate-400' : 'text-slate-400 dark:text-slate-500'"
           >
             {{ getTabCount(tab.id) }}
@@ -51,12 +50,12 @@
     <!-- Main Card Container -->
     <div class="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
       <!-- Toolbar Bar (Title + Search + Action Button) -->
-      <div class="px-4 py-3 sm:px-5 border-b border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="px-4 py-3 sm:px-5 border-b border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
         <div>
           <h2 class="text-xs font-semibold text-slate-900 dark:text-slate-100">
             {{ currentTabLabel }}
           </h2>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             <span v-if="activeTab === 'ppn_rules'">
               Pilih tarif PPN tiap kategori: 0% (Non-PPN) atau 11%.
             </span>
@@ -69,15 +68,14 @@
           </p>
         </div>
 
-        <div class="flex items-center gap-2 w-full sm:w-auto">
+        <div class="flex flex-col items-center gap-2 w-full sm:w-auto sm:flex-row">
           <!-- Search Input -->
           <div class="relative w-full sm:w-64">
-            <Search class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               v-model="searchQuery"
               type="text"
               :placeholder="`Cari ${currentTabLabel.toLowerCase()}...`"
-              class="w-full h-8 pl-8 pr-7 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400 transition-colors"
+              class="w-full h-8 pl-3 pr-16 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400 transition-colors"
             />
             <button
               v-if="searchQuery"
@@ -85,17 +83,16 @@
               @click="searchQuery = ''"
               class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-0.5"
             >
-              <X class="w-3 h-3" />
+              Reset
             </button>
           </div>
 
           <button
             v-if="activeTab !== 'ppn_rules'"
             type="button"
-            class="h-8 px-3 rounded-lg font-medium text-xs transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
+            class="btn-add w-full sm:w-auto"
             @click="openAddModal"
           >
-            <Plus class="w-3.5 h-3.5" />
             <span>Tambah {{ currentTabLabel }}</span>
           </button>
         </div>
@@ -109,17 +106,16 @@
           class="group flex items-center justify-between gap-2 min-h-9 pl-3 pr-1 rounded-lg border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
         >
           <span class="flex items-center gap-2 min-w-0">
-            <span v-if="activeTab === 'payment_statuses'" class="w-1.5 h-1.5 rounded-full shrink-0" :class="getPaymentDotClass(item)"></span>
             <span class="truncate text-slate-800 dark:text-slate-200" :title="item">{{ item }}</span>
           </span>
-          <span class="flex items-center shrink-0 text-slate-300 dark:text-slate-600 group-hover:text-slate-400 dark:group-hover:text-slate-500">
+          <span class="flex items-center shrink-0 text-xs text-slate-600 dark:text-slate-300">
             <button
               type="button"
               class="p-1.5 rounded-md hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
               title="Edit"
               @click="openEditModal(activeTab, item)"
             >
-              <Pencil class="w-3.5 h-3.5" />
+              Ubah
             </button>
             <button
               type="button"
@@ -127,7 +123,7 @@
               title="Hapus"
               @click="promptDelete(activeTab, item)"
             >
-              <Trash2 class="w-3.5 h-3.5" />
+              Hapus
             </button>
           </span>
         </li>
@@ -142,18 +138,18 @@
         >
           <div class="min-w-0">
             <p class="font-medium text-slate-900 dark:text-slate-100 truncate">{{ w.code }}</p>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate" :title="w.location ? `${w.name} · ${w.location}` : w.name">
+            <p class="text-xs text-slate-500 dark:text-slate-400 truncate" :title="w.location ? `${w.name} · ${w.location}` : w.name">
               {{ w.name }}<template v-if="w.location"> · {{ w.location }}</template>
             </p>
           </div>
-          <span class="flex items-center shrink-0 text-slate-300 dark:text-slate-600 group-hover:text-slate-400 dark:group-hover:text-slate-500">
+          <span class="flex items-center shrink-0 text-xs text-slate-600 dark:text-slate-300">
             <button
               type="button"
               class="p-1.5 rounded-md hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
               title="Edit"
               @click="openEditModal('warehouses', w)"
             >
-              <Pencil class="w-3.5 h-3.5" />
+              Ubah
             </button>
             <button
               type="button"
@@ -161,7 +157,7 @@
               title="Hapus"
               @click="promptDelete('warehouses', w)"
             >
-              <Trash2 class="w-3.5 h-3.5" />
+              Hapus
             </button>
           </span>
         </li>
@@ -176,18 +172,18 @@
         >
           <div class="min-w-0">
             <p class="font-medium text-slate-900 dark:text-slate-100 truncate" :title="s.name">{{ s.name }}</p>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate tabular-nums">
+            <p class="text-xs text-slate-500 dark:text-slate-400 truncate tabular-nums">
               {{ s.npwp || 'NPWP belum diisi' }}<template v-if="s.phone"> · {{ s.phone }}</template>
             </p>
           </div>
-          <span class="flex items-center shrink-0 text-slate-300 dark:text-slate-600 group-hover:text-slate-400 dark:group-hover:text-slate-500">
+          <span class="flex items-center shrink-0 text-xs text-slate-600 dark:text-slate-300">
             <button
               type="button"
               class="p-1.5 rounded-md hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
               title="Edit"
               @click="openEditModal('suppliers', s)"
             >
-              <Pencil class="w-3.5 h-3.5" />
+              Ubah
             </button>
             <button
               type="button"
@@ -195,7 +191,7 @@
               title="Hapus"
               @click="promptDelete('suppliers', s)"
             >
-              <Trash2 class="w-3.5 h-3.5" />
+              Hapus
             </button>
           </span>
         </li>
@@ -218,7 +214,7 @@
               :key="opt.label"
               type="button"
               :disabled="togglingCategory === cat"
-              class="px-2 py-0.5 rounded text-[11px] tabular-nums transition-colors cursor-pointer disabled:cursor-wait"
+              class="px-2 py-0.5 rounded text-xs tabular-nums transition-colors cursor-pointer disabled:cursor-wait"
               :class="isCategoryNonPpn(cat) === opt.nonPpn
                 ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-medium'
                 : 'text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'"
@@ -236,11 +232,11 @@
           <span v-if="searchQuery">Tidak ditemukan data untuk kata kunci "{{ searchQuery }}"</span>
           <span v-else>Belum ada data {{ currentTabLabel.toLowerCase() }}.</span>
         </p>
-        <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+        <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">
           <span v-if="searchQuery">Periksa kembali kata kunci pencarian Anda.</span>
           <span v-else>Tambahkan data baru dengan tombol di bawah.</span>
         </p>
-        <div class="mt-3.5 flex items-center justify-center gap-2">
+        <div class="mt-3.5 flex flex-wrap items-center justify-center gap-2">
           <button
             v-if="searchQuery"
             type="button"
@@ -252,9 +248,9 @@
           <button
             type="button"
             @click="openAddModal"
-            class="px-3.5 py-1.5 rounded-lg font-medium text-xs transition-colors cursor-pointer bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
+            class="btn-add"
           >
-            + Tambah {{ currentTabLabel }}
+            Tambah {{ currentTabLabel }}
           </button>
         </div>
       </div>
@@ -278,7 +274,7 @@
               class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               @click="isAddModalOpen = false"
             >
-              <X class="w-4 h-4" />
+              Tutup
             </button>
           </div>
 
@@ -428,7 +424,7 @@
             </div>
 
             <!-- Footer Buttons -->
-            <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
+            <div class="pt-3 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 class="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
@@ -438,7 +434,7 @@
               </button>
               <button
                 type="submit"
-                class="px-4 py-2 rounded-lg font-medium transition-colors cursor-pointer bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
+                class="btn-save"
               >
                 Simpan
               </button>
@@ -466,7 +462,7 @@
               class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               @click="isEditModalOpen = false"
             >
-              <X class="w-4 h-4" />
+              Tutup
             </button>
           </div>
 
@@ -566,7 +562,7 @@
             </div>
 
             <!-- Footer Buttons -->
-            <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
+            <div class="pt-3 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 class="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
@@ -576,7 +572,7 @@
               </button>
               <button
                 type="submit"
-                class="px-4 py-2 rounded-lg font-medium transition-colors cursor-pointer bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
+                class="btn-save"
               >
                 Simpan Perubahan
               </button>
@@ -664,7 +660,7 @@
 
 <script setup>
 import { ref, computed, reactive, onMounted } from 'vue';
-import { Search, Plus, Pencil, Trash2, RotateCcw, X } from 'lucide-vue-next';
+
 import { useTaxStore, isNonPpnCategory } from '../store/taxStore';
 
 const store = useTaxStore();
@@ -730,15 +726,6 @@ function getTabCount(tabId) {
   }
   const list = data[tabId] || [];
   return list.length;
-}
-
-function getPaymentDotClass(status) {
-  const s = String(status || '').toLowerCase().trim();
-  if (s === 'cbd' || s.includes('cbd')) return 'bg-amber-500';
-  if (s === 'tempo' || s.includes('tempo')) return 'bg-blue-500';
-  if (s === 'paid' || s === 'lunas' || s.includes('paid') || s.includes('lunas')) return 'bg-emerald-500';
-  if (s === 'waiting payment' || s.includes('waiting')) return 'bg-rose-500';
-  return 'bg-blue-500';
 }
 
 const filteredList = computed(() => {

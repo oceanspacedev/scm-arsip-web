@@ -2,13 +2,11 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
+use Tests\ScmApiTestCase;
 use App\Models\Program;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 
-class ProgramDuplicateValidationTest extends TestCase
+class ProgramDuplicateValidationTest extends ScmApiTestCase
 {
-    use RefreshDatabase;
 
     private function makeProgram(string $id, ?string $company, ?string $po, string $category, array $extra = []): Program
     {
@@ -38,9 +36,7 @@ class ProgramDuplicateValidationTest extends TestCase
     {
         $this->makeProgram('1', 'PT Alpha', 'PO-001', 'Bonus');
 
-        $res = $this->postJson('/api/programs', $this->storePayload('pt alpha', ' po-001 ', 'BONUS'), [
-            'X-User-Role' => 'Admin SCM'
-        ]);
+        $res = $this->postJson('/api/programs', $this->storePayload('pt alpha', ' po-001 ', 'BONUS'));
 
         $res->assertStatus(409)
             ->assertJsonPath('success', false)
@@ -72,9 +68,7 @@ class ProgramDuplicateValidationTest extends TestCase
         $this->makeProgram('1', 'PT Alpha', 'PO-001', 'Bonus');
         $other = $this->makeProgram('2', 'PT Alpha', 'PO-002', 'Bonus');
 
-        $res = $this->putJson('/api/programs/2', ['po_sj_number' => 'PO-001'], [
-            'X-User-Role' => 'Admin SCM'
-        ]);
+        $res = $this->putJson('/api/programs/2', ['po_sj_number' => 'PO-001']);
 
         $res->assertStatus(409)->assertJsonPath('duplicate.id', '1');
         $this->assertEquals('PO-002', $other->fresh()->po_sj_number);
@@ -91,8 +85,6 @@ class ProgramDuplicateValidationTest extends TestCase
             'po_sj_number' => 'PO-001',
             'category' => 'Bonus',
             'invoice_number' => 'INV/2026/777',
-        ], [
-            'X-User-Role' => 'Admin SCM'
         ]);
 
         $res->assertStatus(200);
@@ -115,7 +107,6 @@ class ProgramDuplicateValidationTest extends TestCase
         // Frontend mengirim baris sebagai string JSON di FormData bersama file mentahan
         $res = $this->post('/api/programs/import', ['programs' => json_encode($rows)], [
             'Accept' => 'application/json',
-            'X-User-Role' => 'Admin SCM'
         ]);
 
         $res->assertStatus(200)
@@ -140,9 +131,7 @@ class ProgramDuplicateValidationTest extends TestCase
 
         $res = $this->postJson('/api/programs/import', ['programs' => [
             ['program_name' => 'Sudah ada', 'company_name' => 'PT Alpha', 'po_sj_number' => 'PO-001', 'category' => 'Bonus'],
-        ]], [
-            'X-User-Role' => 'Admin SCM'
-        ]);
+        ]]);
 
         $res->assertStatus(409)
             ->assertJsonPath('success', false)
@@ -157,9 +146,7 @@ class ProgramDuplicateValidationTest extends TestCase
 
         $res = $this->postJson('/api/programs/import', ['programs' => [
             ['id' => '7', 'program_name' => 'Judul Diperbarui', 'company_name' => 'PT Alpha', 'po_sj_number' => 'PO-001', 'category' => 'Bonus'],
-        ]], [
-            'X-User-Role' => 'Admin SCM'
-        ]);
+        ]]);
 
         $res->assertStatus(200)->assertJsonPath('imported_count', 1);
         $this->assertEquals('Judul Diperbarui', Program::find('7')->title);

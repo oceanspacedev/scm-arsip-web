@@ -1,12 +1,7 @@
 import { describe, it, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
-// taxStore membaca localStorage saat modul dimuat; program uji disiapkan sebelum import
-const storage = new Map([
-    ['scm_taxvault_programs_v2', JSON.stringify([
-        { id: '7', program_name: 'Program Uji', documents: [{ id: 'doc-hapus', document_type: 'invoice', file_name: 'INV-2026-000022.pdf', file_path: 'uploads/documents/doc_1.pdf' }] },
-    ])],
-]);
+const storage = new Map();
 globalThis.localStorage = {
     getItem: (key) => (storage.has(key) ? storage.get(key) : null),
     setItem: (key, value) => storage.set(key, String(value)),
@@ -63,6 +58,7 @@ describe('dokumen yang sudah dihapus', () => {
         };
 
         const store = useTaxStore();
+        store.state.programs = [{ id: '7', documents: [{ id: 'doc-hapus', document_type: 'invoice', file_path: 'uploads/documents/doc_1.pdf' }] }];
         await store.deleteDocument('7', 'doc-hapus');
         mock.timers.reset();
 

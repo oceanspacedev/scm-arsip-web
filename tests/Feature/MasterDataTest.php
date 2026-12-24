@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
+use Tests\ScmApiTestCase;
 
-class MasterDataTest extends TestCase
+class MasterDataTest extends ScmApiTestCase
 {
     public function test_can_get_master_data(): void
     {

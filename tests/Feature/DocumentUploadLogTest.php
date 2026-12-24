@@ -5,18 +5,16 @@ namespace Tests\Feature;
 use App\Models\DocumentUploadLog;
 use App\Models\Program;
 use App\Models\ProgramDocument;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
-use Tests\TestCase;
+use Tests\ScmApiTestCase;
 
 /**
  * Menu Riwayat: tiap dokumen yang masuk tercatat beserta hasilnya
  */
-class DocumentUploadLogTest extends TestCase
+class DocumentUploadLogTest extends ScmApiTestCase
 {
-    use RefreshDatabase;
 
     private const INVOICE = [
         'document_type' => 'invoice',
@@ -49,14 +47,6 @@ class DocumentUploadLogTest extends TestCase
         ]);
     }
 
-    protected function tearDown(): void
-    {
-        foreach (ProgramDocument::pluck('file_path') as $path) {
-            @unlink(public_path($path));
-        }
-        parent::tearDown();
-    }
-
     private function fakeAi(array $reply): void
     {
         Http::fake(['ai.test/*' => Http::response(['choices' => [['message' => ['content' => json_encode($reply)]]]])]);
@@ -68,7 +58,7 @@ class DocumentUploadLogTest extends TestCase
             'file' => UploadedFile::fake()->createWithContent('791-TOP-IX-26.pdf', "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"),
             'uploaded_by' => 'Reza',
             ...$extra,
-        ], ['Accept' => 'application/json', 'X-User-Role' => 'Admin SCM']);
+        ], ['Accept' => 'application/json']);
     }
 
     public function test_matched_upload_is_recorded()
@@ -115,11 +105,12 @@ class DocumentUploadLogTest extends TestCase
 
     public function test_manual_upload_from_the_program_page_is_recorded()
     {
+        $this->signInAs('Staff SCM', 'Budi');
         $this->post('/api/programs/P1/documents', [
             'document_type' => 'mou',
             'file' => UploadedFile::fake()->createWithContent('memo.pdf', '%PDF-1.4 test'),
             'uploaded_by' => 'Budi',
-        ], ['Accept' => 'application/json', 'X-User-Role' => 'Admin SCM'])->assertOk();
+        ], ['Accept' => 'application/json'])->assertOk();
 
         $log = DocumentUploadLog::firstOrFail();
         $this->assertSame(['manual', 'matched', 'mou', 'P1', 'Budi'], [$log->source, $log->status, $log->document_type, $log->program_id, $log->uploaded_by]);

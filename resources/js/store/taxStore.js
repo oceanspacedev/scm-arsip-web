@@ -1,6 +1,7 @@
 import { reactive, computed, ref } from 'vue';
 import { saveDocumentBlob, getDocumentBlob, deleteDocumentBlob } from '../utils/documentDb.js';
-import { USER_STORAGE_KEY, userFromStorage } from './authSession.js';
+import { USER_STORAGE_KEY, apiFetch } from './authSession.js';
+import { paymentStatus } from '../utils/paymentStatus.js';
 
 // Shared ppn_rules state - module-level agar bisa diakses dari isNonPpnCategory (exported)
 const _sharedPpnRules = reactive({ list: [] });
@@ -48,107 +49,6 @@ function withoutDeletedDocs(documents) {
     const deletedKeys = getDeletedDocIdentifiers();
     return (documents || []).filter(d => !(d.id && deletedKeys.includes(deletedDocKey(d))));
 }
-
-function loadStoredPrograms() {
-    try {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (stored) {
-            return JSON.parse(stored);
-        }
-    } catch (e) {
-        console.error("Failed to load from storage", e);
-    }
-    return [];
-}
-
-export const defaultUsers = [
-    {
-        id: 'usr-1',
-        email: 'admin@scm.corp',
-        name: 'Budi Santoso',
-        phone: '081234567890',
-        password: 'password123',
-        role: 'Admin SCM',
-        division: 'Divisi Supply Chain Management',
-        initials: 'BS',
-        status: 'approved',
-        registered_at: '2026-08-01'
-    },
-    {
-        id: 'usr-gudang',
-        email: 'gudang@scm.corp',
-        name: 'Ahmad Fauzi',
-        phone: '081298765431',
-        password: 'password123',
-        role: 'Staff Gudang',
-        division: 'Operasional Gudang & Logistik',
-        initials: 'AF',
-        status: 'approved',
-        registered_at: '2026-08-10'
-    },
-    {
-        id: 'usr-finance',
-        email: 'finance@scm.corp',
-        name: 'Dewi Lestari',
-        phone: '081224290503',
-        password: 'password123',
-        role: 'Staff Finance',
-        division: 'Tax & Finance Compliance',
-        initials: 'DL',
-        status: 'approved',
-        registered_at: '2026-08-12'
-    },
-    {
-        id: 'usr-scm',
-        email: 'scm@scm.corp',
-        name: 'Rian Hidayat',
-        phone: '081298765433',
-        password: 'password123',
-        role: 'Staff SCM',
-        division: 'Supply Chain Management',
-        initials: 'RH',
-        status: 'approved',
-        registered_at: '2026-08-14'
-    },
-    {
-        id: 'usr-2',
-        email: 'auditor@pajak.corp',
-        name: 'Siti Rahmawati',
-        phone: '081224290502',
-        password: 'password123',
-        role: 'Finance',
-        division: 'Tax & Compliance Audit',
-        initials: 'SR',
-        status: 'approved',
-        registered_at: '2026-08-15'
-    },
-    {
-        id: 'usr-3',
-        email: 'staff@scm.corp',
-        name: 'Hendra Wijaya',
-        phone: '081298765432',
-        password: 'password123',
-        role: 'SCM',
-        division: 'Operasional Logistik SCM',
-        initials: 'HW',
-        status: 'approved',
-        registered_at: '2026-08-20'
-    },
-    {
-        id: 'usr-4',
-        email: 'reza25022003@gmail.com',
-        name: 'Reza Pratama',
-        phone: '081234567899',
-        password: 'password123',
-        role: 'Tim Pajak',
-        division: 'Tax & Compliance Audit',
-        initials: 'RP',
-        status: 'pending',
-        registered_at: '2026-09-07'
-    }
-];
-
-export const demoUsers = defaultUsers.filter(u => u.status === 'approved');
 
 const USERS_LIST_STORAGE_KEY = 'scm_taxvault_users_list_v2';
 export const ROLE_PERMISSIONS_STORAGE_KEY = 'scm_taxvault_role_permissions_v2';
@@ -225,30 +125,14 @@ export const DEFAULT_ROLE_PERMISSIONS = {
 };
 
 export function normalizeRoleKey(role) {
-    const r = (role || '').toLowerCase();
-    if (r.includes('admin')) return 'Admin SCM';
-    if (r.includes('gudang')) return 'Staff Gudang';
-    if (r.includes('finance') || r.includes('pajak')) return 'Staff Finance';
-    if (r.includes('scm')) return 'Staff SCM';
-    return 'Staff SCM';
-}
-
-function loadStoredRolePermissions() {
-    try {
-        const raw = localStorage.getItem(ROLE_PERMISSIONS_STORAGE_KEY);
-        if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === 'object') {
-                return parsed;
-            }
-        }
-    } catch (e) {
-        console.error("Failed to load role permissions", e);
+    switch (role) {
+        case 'Admin SCM': return 'Admin SCM';
+        case 'Gudang': case 'Staff Gudang': return 'Staff Gudang';
+        case 'Finance': case 'Tim Pajak': case 'Staff Finance': return 'Staff Finance';
+        case 'SCM': case 'Staf SCM': case 'Staff SCM': return 'Staff SCM';
+        default: return null;
     }
-    return JSON.parse(JSON.stringify(DEFAULT_ROLE_PERMISSIONS));
 }
-
-// Shared reactive ppn_rules accessible from outside store (module-level)
 
 // Default Non-PPN categories (hardcoded fallback)
 const DEFAULT_NON_PPN_KEYWORDS = ['price protection', 'price_protection', 'priceprotect', 'bonus', 'rebate'];
@@ -344,64 +228,17 @@ export const DEFAULT_MASTER_DATA = {
 
 const MASTER_DATA_STORAGE_KEY = 'scm_master_data_cache_v1';
 
-function loadStoredMasterData() {
-    try {
-        const raw = localStorage.getItem(MASTER_DATA_STORAGE_KEY);
-        if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === 'object') {
-                return {
-                    categories: Array.isArray(parsed.categories) ? parsed.categories : DEFAULT_MASTER_DATA.categories,
-                    brands: Array.isArray(parsed.brands) ? parsed.brands : DEFAULT_MASTER_DATA.brands,
-                    companies: Array.isArray(parsed.companies) ? parsed.companies : DEFAULT_MASTER_DATA.companies,
-                    warehouses: Array.isArray(parsed.warehouses) ? parsed.warehouses : DEFAULT_MASTER_DATA.warehouses,
-                    suppliers: Array.isArray(parsed.suppliers) ? parsed.suppliers : DEFAULT_MASTER_DATA.suppliers,
-                    payment_statuses: Array.isArray(parsed.payment_statuses) ? parsed.payment_statuses : DEFAULT_MASTER_DATA.payment_statuses,
-                    ppn_rules: Array.isArray(parsed.ppn_rules) ? parsed.ppn_rules : DEFAULT_MASTER_DATA.ppn_rules,
-                };
-            }
-        }
-    } catch (e) {
-        console.error("Failed to load master data cache", e);
-    }
-    return JSON.parse(JSON.stringify(DEFAULT_MASTER_DATA));
-}
-
-function saveMasterDataToStorage(data) {
-    try {
-        localStorage.setItem(MASTER_DATA_STORAGE_KEY, JSON.stringify(data || state.masterData));
-    } catch (e) {
-        console.error("Failed to save master data cache", e);
-    }
-}
-
-function loadStoredUsersList() {
-    try {
-        const stored = localStorage.getItem(USERS_LIST_STORAGE_KEY);
-        if (stored) {
-            return JSON.parse(stored);
-        }
-    } catch (e) {
-        console.error("Failed to load users list", e);
-    }
-    return JSON.parse(JSON.stringify(defaultUsers));
-}
-
-function loadStoredUser() {
-    try {
-        return userFromStorage(localStorage.getItem(USER_STORAGE_KEY));
-    } catch (e) {
-        console.error("Failed to load user from storage", e);
-        return null;
-    }
+// Jangan gunakan cache sesi lama sebagai identitas atau sumber data setelah berganti akun.
+for (const key of [USER_STORAGE_KEY, USERS_LIST_STORAGE_KEY, STORAGE_KEY, ROLE_PERMISSIONS_STORAGE_KEY, MASTER_DATA_STORAGE_KEY]) {
+    try { localStorage.removeItem(key); } catch {}
 }
 
 const state = reactive({
-    programs: loadStoredPrograms(),
-    users: loadStoredUsersList(),
-    currentUser: loadStoredUser(),
-    rolePermissions: loadStoredRolePermissions(),
-    masterData: loadStoredMasterData(),
+    programs: [],
+    users: [],
+    currentUser: null,
+    rolePermissions: {},
+    masterData: structuredClone(DEFAULT_MASTER_DATA),
     isSavingPermissions: false,
     isMobileSidebarOpen: false,
     activeOtp: null,
@@ -412,6 +249,7 @@ const state = reactive({
     selectedPaymentStatus: 'all',
     selectedSupplier: 'all',
     selectedMonth: 'all',
+    selectedProgramYear: 'all',
     selectedCompany: 'all',
     sortBy: 'date-desc',
     activeNotification: null,
@@ -423,38 +261,31 @@ const state = reactive({
 
 _syncSharedPpnRules(state.masterData.ppn_rules);
 
-function saveUsersToStorage() {
-    try {
-        localStorage.setItem(USERS_LIST_STORAGE_KEY, JSON.stringify(state.users));
-    } catch (e) {
-        console.error("Failed to save users list", e);
-    }
+function clearSession() {
+    state.currentUser = null;
+    state.activeOtp = null;
+    state.users = [];
+    state.programs = [];
+    state.rolePermissions = {};
+    state.masterData = structuredClone(DEFAULT_MASTER_DATA);
+    _syncSharedPpnRules(state.masterData.ppn_rules);
+    state.isImportModalOpen = false;
+    state.isApprovalModalOpen = false;
 }
 
-
-function saveToStorage() {
-    try {
-        // Strip heavy base64 dataUrl before saving to localStorage to prevent quota limit issues
-        const sanitized = state.programs.map(p => ({
-            ...p,
-            documents: (p.documents || []).map(d => {
-                const { file_data, ...rest } = d;
-                return rest;
-            })
-        }));
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized));
-    } catch (e) {
-        console.error("Failed to save to storage", e);
-    }
+if (typeof window !== 'undefined') {
+    window.addEventListener('scm:session-ended', clearSession);
 }
+
+const rupiahFormatter = new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+});
 
 export function formatRupiah(number) {
     if (number === null || number === undefined) return 'Rp 0';
-    return new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0,
-    }).format(number);
+    return rupiahFormatter.format(number);
 }
 
 export function formatDate(dateString) {
@@ -761,6 +592,37 @@ function dedupe(key, fn) {
     return inflightRequests.get(key);
 }
 
+export function summarizeDashboard(programs) {
+    let totalInvoice = 0;
+    let totalDpp = 0;
+    let totalPpn = 0;
+    let lengkapCount = 0;
+    let sebagianCount = 0;
+    let belumLengkapCount = 0;
+
+    programs.forEach(p => {
+        totalInvoice += Number(p.total_invoice) || 0;
+        totalDpp += Number(p.dpp) || 0;
+        totalPpn += Number(p.ppn) || 0;
+
+        const c = getCompleteness(p);
+        if (c.count === 3) lengkapCount++;
+        else if (c.count > 0) sebagianCount++;
+        else belumLengkapCount++;
+    });
+
+    return {
+        totalPrograms: programs.length,
+        totalInvoice,
+        totalDpp,
+        totalPpn,
+        siapAudit: lengkapCount,
+        lengkapCount,
+        sebagianCount,
+        belumLengkapCount,
+    };
+}
+
 export const useTaxStore = () => {
     const programs = computed(() => state.programs);
 
@@ -771,40 +633,11 @@ export const useTaxStore = () => {
         }
         return state.programs.filter(p => {
             const d = p.program_date || p.due_date || '';
-            return String(d).startsWith(String(yr));
+            return getProgramYear(d) === String(yr);
         });
     });
 
-    const summaryMetrics = computed(() => {
-        let totalInvoice = 0;
-        let totalDpp = 0;
-        let totalPpn = 0;
-        let lengkapCount = 0;
-        let sebagianCount = 0;
-        let belumLengkapCount = 0;
-
-        dashboardPrograms.value.forEach(p => {
-            totalInvoice += Number(p.total_invoice) || 0;
-            totalDpp += Number(p.dpp) || 0;
-            totalPpn += Number(p.ppn) || 0;
-
-            const c = getCompleteness(p);
-            if (c.count === 3) lengkapCount++;
-            else if (c.count > 0) sebagianCount++;
-            else belumLengkapCount++;
-        });
-
-        return {
-            totalPrograms: dashboardPrograms.value.length,
-            totalInvoice,
-            totalDpp,
-            totalPpn,
-            siapAudit: lengkapCount,
-            lengkapCount,
-            sebagianCount,
-            belumLengkapCount,
-        };
-    });
+    const summaryMetrics = computed(() => summarizeDashboard(dashboardPrograms.value));
 
     const needAttentionPrograms = computed(() => {
         // Return up to 5 programs that are incomplete or partial, prioritizing partial that only need 1 doc
@@ -900,6 +733,7 @@ export const useTaxStore = () => {
         const status = state.selectedStatus;
         const supplier = state.selectedSupplier;
         const month = state.selectedMonth;
+        const year = state.selectedProgramYear;
         const company = state.selectedCompany;
 
         return state.programs.filter(p => {
@@ -918,6 +752,10 @@ export const useTaxStore = () => {
                 if (!matchName && !matchSupplier && !matchInvoice && !matchNpwp && !matchCompany && !matchKodeGudang && !matchPoSj && !matchCategory && !matchFaktur && !matchFakturDate) {
                     return false;
                 }
+            }
+
+            if (year !== 'all' && getProgramYear(p.program_date || p.due_date) !== year) {
+                return false;
             }
 
             // Month filter
@@ -979,8 +817,7 @@ export const useTaxStore = () => {
             // Payment status filter
             const payStatus = state.selectedPaymentStatus;
             if (payStatus && payStatus !== 'all') {
-                const pPay = String(p.payment_status || 'WAITING PAYMENT').toUpperCase();
-                if (payStatus.toUpperCase() !== pPay) {
+                if (paymentStatus(p.payment_status).value !== payStatus) {
                     return false;
                 }
             }
@@ -1023,6 +860,7 @@ export const useTaxStore = () => {
             supplier: newProg.supplier.trim(),
             npwp: (newProg.npwp || '').trim(),
             invoice_number: (newProg.invoice_number || '').trim(),
+            payment_status: newProg.payment_status || 'WAITING PAYMENT',
             dpp: dppVal,
             ppn: ppnVal,
             total_invoice: totalVal,
@@ -1036,12 +874,11 @@ export const useTaxStore = () => {
         };
 
         try {
-            const res = await fetch('/api/programs', {
+            const res = await apiFetch('/api/programs', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'X-User-Role': state.currentUser?.role || ''
                 },
                 body: JSON.stringify(payload)
             });
@@ -1049,7 +886,6 @@ export const useTaxStore = () => {
             if (res.ok && data.success && data.program) {
                 const mapped = mapBackendProgram(data.program);
                 state.programs.unshift(mapped);
-                saveToStorage();
                 notify(`Program "${mapped.program_name}" berhasil ditambahkan.`);
                 return mapped;
             } else if (!res.ok) {
@@ -1058,19 +894,10 @@ export const useTaxStore = () => {
                 return null;
             }
         } catch (e) {
-            console.warn('Backend addProgram failed, local fallback:', e);
+            console.warn('Gagal menambahkan program:', e);
         }
-
-        const maxId = state.programs.reduce((max, p) => Math.max(max, Number(p.id) || 0), 0);
-        const item = {
-            id: String(maxId + 1),
-            ...payload,
-            documents: []
-        };
-        state.programs.unshift(item);
-        saveToStorage();
-        notify(`Program "${item.program_name}" berhasil ditambahkan.`);
-        return item;
+        notify('Program tidak tersimpan di server.', 'error');
+        return null;
     }
 
     async function updateProgram(id, updatedData) {
@@ -1082,51 +909,32 @@ export const useTaxStore = () => {
             return { success: false, message: 'Forbidden' };
         }
 
-        const dppVal = Number(updatedData.dpp !== undefined ? updatedData.dpp : (updatedData.dpp_amount !== undefined ? updatedData.dpp_amount : (state.programs[index].dpp || 0)));
-        const ppnVal = Number(updatedData.ppn !== undefined ? updatedData.ppn : (updatedData.ppn_amount !== undefined ? updatedData.ppn_amount : (state.programs[index].ppn || 0)));
-        const totalVal = dppVal + ppnVal;
+        const payload = { ...updatedData };
+        if (updatedData.invoice_number !== undefined) payload.invoice_no = updatedData.invoice_number;
+        if (['dpp', 'dpp_amount', 'ppn', 'ppn_amount'].some(key => key in payload)) {
+            const current = state.programs[index];
+            const dpp = Number(payload.dpp ?? payload.dpp_amount ?? current.dpp);
+            const ppn = Number(payload.ppn ?? payload.ppn_amount ?? current.ppn);
+            payload.total_amount = dpp + ppn;
+        }
 
-        const currentProg = state.programs[index] || {};
-        const invVal = updatedData.invoice_number !== undefined 
-            ? updatedData.invoice_number 
-            : (updatedData.invoice_no !== undefined 
-                ? updatedData.invoice_no 
-                : (currentProg.invoice_number || currentProg.invoice_no || ''));
-        const fakVal = updatedData.faktur_number !== undefined 
-            ? updatedData.faktur_number 
-            : (updatedData.tax_invoice_number !== undefined 
-                ? updatedData.tax_invoice_number 
-                : (currentProg.faktur_number || currentProg.tax_invoice_number || ''));
-        const fakDateVal = updatedData.faktur_date !== undefined 
-            ? updatedData.faktur_date 
-            : (updatedData.tax_invoice_date !== undefined 
-                ? updatedData.tax_invoice_date 
-                : (currentProg.faktur_date || currentProg.tax_invoice_date || null));
-
-        const payload = {
-            ...updatedData,
-            invoice_no: invVal,
-            invoice_number: invVal,
-            faktur_number: fakVal,
-            tax_invoice_number: fakVal,
-            faktur_date: fakDateVal,
-            tax_invoice_date: fakDateVal,
-            dpp: dppVal,
-            ppn: ppnVal,
-            total_invoice: totalVal,
-            dpp_amount: dppVal,
-            ppn_amount: ppnVal,
-            total_amount: totalVal,
-            user_role: state.currentUser?.role || ''
-        };
+        // Formulir lengkap juga memuat nilai hanya-baca. Kirim hanya bagian yang boleh diedit.
+        if (!canEditPurchase.value) {
+            for (const key of ['title', 'program_name', 'supplier', 'npwp', 'category', 'brand', 'company_name',
+                'kode_gudang', 'warehouse_code', 'po_sj_number', 'no_po_sj']) delete payload[key];
+        }
+        if (!canEditFinance.value) {
+            for (const key of ['invoice_no', 'invoice_number', 'dpp_amount', 'dpp', 'ppn_amount', 'ppn', 'total_amount',
+                'total_invoice', 'payment_status', 'pph_type', 'pph_amount', 'pph', 'faktur_number', 'tax_invoice_number',
+                'faktur_date', 'tax_invoice_date', 'tax_notes', 'is_verified', 'due_date', 'program_date', 'status']) delete payload[key];
+        }
 
         try {
-            const res = await fetch(`/api/programs/${id}`, {
+            const res = await apiFetch(`/api/programs/${id}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json',
-                    'X-User-Role': state.currentUser?.role || ''
                 },
                 body: JSON.stringify(payload)
             });
@@ -1147,7 +955,6 @@ export const useTaxStore = () => {
                     tax_invoice_date: mapped.tax_invoice_date
                 };
                 state.programs = [...state.programs];
-                saveToStorage();
                 notify(`Data program "${mapped.program_name}" berhasil diperbarui.`);
                 return { success: true, program: state.programs[index] };
             } else if (!res.ok) {
@@ -1155,18 +962,11 @@ export const useTaxStore = () => {
                 return { success: false, message: data.message };
             }
         } catch (e) {
-            console.warn('Backend updateProgram failed, applying locally:', e);
+            console.warn('Gagal menyimpan program:', e);
         }
-
-        // Local fallback
-        state.programs[index] = {
-            ...state.programs[index],
-            ...payload
-        };
-        state.programs = [...state.programs];
-        saveToStorage();
-        notify(`Data program "${state.programs[index].program_name}" berhasil diperbarui.`);
-        return { success: true, program: state.programs[index] };
+        const message = 'Perubahan tidak tersimpan di server.';
+        notify(message, 'error');
+        return { success: false, message };
     }
 
     async function updatePaymentStatus(id, paymentStatus) {
@@ -1178,7 +978,7 @@ export const useTaxStore = () => {
             notify('AI sedang membaca nomor dokumen...', 'info');
         }
         try {
-            const res = await fetch(`/api/programs/${id}/documents/${docId}/analyze`, {
+            const res = await apiFetch(`/api/programs/${id}/documents/${docId}/analyze`, {
                 method: 'POST',
                 headers: {
                     'Accept': 'application/json',
@@ -1191,7 +991,6 @@ export const useTaxStore = () => {
                 if (idx !== -1) {
                     state.programs[idx] = mapBackendProgram(data.program);
                     state.programs = [...state.programs];
-                    saveToStorage();
                 }
                 notify(data.message || 'Analisis AI selesai.');
                 return { success: true, ai_analysis: data.ai_analysis, program: data.program };
@@ -1210,20 +1009,21 @@ export const useTaxStore = () => {
     }
 
     async function deleteProgram(id) {
-        const index = state.programs.findIndex(p => String(p.id) === String(id));
-        if (index !== -1) {
-            const removed = state.programs.splice(index, 1)[0];
-            saveToStorage();
-            notify(`Program "${removed.program_name}" telah dihapus.`, 'warning');
-
-            try {
-                await fetch(`/api/programs/${id}`, {
-                    method: 'DELETE',
-                    headers: { 'Accept': 'application/json' }
-                });
-            } catch (e) {
-                console.warn('Backend deleteProgram failed:', e);
+        const program = getProgramById(id);
+        if (!program || !canDeleteProgram.value) return false;
+        try {
+            const res = await apiFetch(`/api/programs/${id}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                notify(data.message || 'Program gagal dihapus.', 'error');
+                return false;
             }
+            state.programs = state.programs.filter(p => String(p.id) !== String(id));
+            notify(`Program "${program.program_name}" telah dihapus.`, 'warning');
+            return true;
+        } catch {
+            notify('Program gagal dihapus.', 'error');
+            return false;
         }
     }
 
@@ -1237,10 +1037,6 @@ export const useTaxStore = () => {
             return false;
         }
 
-        let docId = 'doc-' + Date.now() + '-' + Math.floor(Math.random() * 100);
-        const uploader = state.currentUser?.name || 'Staff';
-        let serverFileUrl = fileInfo.file_url || null;
-
         // Upload to server if real file is present
         if (fileInfo.file) {
             try {
@@ -1248,26 +1044,18 @@ export const useTaxStore = () => {
                 formData.append('file', fileInfo.file);
                 formData.append('document_type', docType);
                 formData.append('file_name', fileInfo.name);
-                formData.append('uploaded_by', uploader);
-                formData.append('user_role', state.currentUser?.role || '');
                 formData.append('async_ai', '1');
 
-                const res = await fetch(`/api/programs/${programId}/documents`, {
+                const res = await apiFetch(`/api/programs/${programId}/documents`, {
                     method: 'POST',
                     headers: {
                         'Accept': 'application/json',
-                        'X-User-Role': state.currentUser?.role || ''
                     },
                     body: formData
                 });
                 if (res.ok) {
                     const data = await res.json();
-                    if (data.document?.file_url) {
-                        serverFileUrl = data.document.file_url;
-                    }
-                    if (data.document?.id) {
-                        docId = data.document.id;
-                    }
+                    const docId = data.document?.id;
                     if (data.program) {
                         const idx = state.programs.findIndex(p => String(p.id) === String(programId));
                         if (idx !== -1) {
@@ -1275,11 +1063,10 @@ export const useTaxStore = () => {
                             if (fileInfo.dataUrl) {
                                 saveDocumentBlob(docId, fileInfo.dataUrl, fileInfo.name, fileInfo.type);
                             }
-                            saveToStorage();
                             notify(data.message || `Dokumen ${getDocTypeLabel(docType)} berhasil diunggah.`);
 
                             // AI di latar hanya membaca nomornya: No. Invoice dari invoice, No. Faktur dari faktur pajak
-                            if (docId && ['invoice', 'faktur_pajak', 'faktur'].includes(docType)) {
+                            if (canEditFinance.value && docId && ['invoice', 'faktur_pajak', 'faktur'].includes(docType)) {
                                 setTimeout(() => {
                                     analyzeDocumentAi(programId, docId, true);
                                 }, 150);
@@ -1294,37 +1081,11 @@ export const useTaxStore = () => {
                     return false;
                 }
             } catch (err) {
-                console.warn('Backend file upload fallback to local storage', err);
+                console.warn('Gagal mengunggah dokumen:', err);
             }
         }
-
-        const newDoc = {
-            id: docId,
-            document_type: docType,
-            file_name: fileInfo.name || `${docType}-${prog.id}.pdf`,
-            mime_type: fileInfo.type || 'application/pdf',
-            file_size: fileInfo.sizeFormatted || '1.2 MB',
-            file_url: serverFileUrl,
-            file_data: fileInfo.dataUrl || null,
-            uploaded_at: new Intl.DateTimeFormat('id-ID', {
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit'
-            }).format(new Date()),
-            uploaded_by: uploader
-        };
-
-        // Persist file in IndexedDB for reliable offline and instant preview
-        if (fileInfo.dataUrl) {
-            saveDocumentBlob(docId, fileInfo.dataUrl, newDoc.file_name, newDoc.mime_type);
-        }
-
-        prog.documents.push(newDoc);
-        notify(`Dokumen ${getDocTypeLabel(docType)} berhasil diunggah.`);
-        saveToStorage();
-        return true;
+        notify('Dokumen tidak tersimpan di server.', 'error');
+        return false;
     }
 
     // Unggah invoice / faktur pajak tanpa memilih program: server mengenali jenisnya lalu mencocokkan
@@ -1335,19 +1096,16 @@ export const useTaxStore = () => {
     async function autoUploadDocument(file, { programId = null, documentType = null, number = null, logId = null } = {}) {
         const formData = new FormData();
         formData.append('file', file);
-        formData.append('user_role', state.currentUser?.role || '');
-        formData.append('uploaded_by', state.currentUser?.name || '');
         if (programId) formData.append('program_id', programId);
         if (documentType) formData.append('document_type', documentType);
         if (number) formData.append('number', number);
         if (logId) formData.append('log_id', logId);
 
         try {
-            const res = await fetch('/api/documents/auto-upload', {
+            const res = await apiFetch('/api/documents/auto-upload', {
                 method: 'POST',
                 headers: {
                     'Accept': 'application/json',
-                    'X-User-Role': state.currentUser?.role || ''
                 },
                 body: formData
             });
@@ -1364,7 +1122,6 @@ export const useTaxStore = () => {
                 } else {
                     state.programs.push(mapped);
                 }
-                saveToStorage();
             }
             return data;
         } catch (e) {
@@ -1379,7 +1136,7 @@ export const useTaxStore = () => {
         if (source) params.set('source', source);
         if (q) params.set('q', q);
         try {
-            const res = await fetch(`/api/document-logs?${params}`, { headers: { 'Accept': 'application/json' } });
+            const res = await apiFetch(`/api/document-logs?${params}`, { headers: { 'Accept': 'application/json' } });
             const data = await res.json();
             if (res.ok && data.success) {
                 return { logs: data.logs, meta: data.meta };
@@ -1393,7 +1150,7 @@ export const useTaxStore = () => {
     async function skipDocumentLog(logId) {
         if (!logId) return;
         try {
-            await fetch(`/api/document-logs/${logId}/skip`, { method: 'POST', headers: { 'Accept': 'application/json' } });
+            await apiFetch(`/api/document-logs/${logId}/skip`, { method: 'POST', headers: { 'Accept': 'application/json' } });
         } catch (e) {
             console.warn('Gagal mencatat berkas yang dilewati:', e);
         }
@@ -1402,75 +1159,27 @@ export const useTaxStore = () => {
     async function deleteDocument(programId, docIdentifier) {
         const prog = getProgramById(programId);
         if (!prog || !prog.documents) return false;
-        const index = prog.documents.findIndex(d => 
-            String(d.id) === String(docIdentifier) || 
-            (d.file_name && d.file_name === docIdentifier) || 
-            d.document_type === docIdentifier
-        );
-        if (index !== -1) {
-            const removed = prog.documents[index];
-            const rawType = removed.document_type || removed.type;
-            if (removed?.id) {
-                deleteDocumentBlob(removed.id);
+        const document = prog.documents.find(d => String(d.id) === String(docIdentifier));
+        if (!document?.id) return false;
+        try {
+            const res = await apiFetch(`/api/programs/${programId}/documents/${encodeURIComponent(document.id)}`, {
+                method: 'DELETE',
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success || !data.program) {
+                notify(data.message || 'Dokumen gagal dihapus.', 'error');
+                return false;
             }
-            const deletedIdOrType = removed.id || removed.file_name || docIdentifier;
-            prog.documents.splice(index, 1);
-
-            // Bersihkan nomor invoice HANYA jika tidak ada lagi dokumen invoice yang tersisa
-            if (rawType === 'invoice') {
-                const hasOther = prog.documents.some(d => (d.document_type || d.type) === 'invoice');
-                if (!hasOther) {
-                    prog.invoice_no = '';
-                    prog.invoice_number = '';
-                }
-            }
-            // Bersihkan nomor & tanggal faktur pajak HANYA jika tidak ada lagi dokumen FP yang tersisa
-            if (rawType === 'faktur_pajak' || rawType === 'faktur') {
-                const hasOtherFaktur = prog.documents.some(d => ['faktur_pajak', 'faktur'].includes(d.document_type || d.type));
-                if (!hasOtherFaktur) {
-                    prog.faktur_number = '';
-                    prog.tax_invoice_number = '';
-                    prog.faktur_date = '';
-                    prog.tax_invoice_date = '';
-                }
-            }
-
-            saveToStorage();
-            notify(`Dokumen ${removed.file_name || getDocTypeLabel(removed.document_type)} berhasil dihapus.`, 'warning');
-
-            try {
-                const res = await fetch(`/api/programs/${programId}/documents/${encodeURIComponent(deletedIdOrType)}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'Accept': 'application/json',
-                        'X-User-Role': state.currentUser?.role || ''
-                    }
-                });
-                if (res.ok) {
-                    // Dicatat setelah server benar-benar menghapus, agar data lama yang masih dimuat tidak memunculkannya lagi
-                    markDocAsDeleted(removed);
-                    const data = await res.json();
-                    if (data.program) {
-                        const idx = state.programs.findIndex(p => String(p.id) === String(programId));
-                        if (idx !== -1) {
-                            state.programs[idx] = mapBackendProgram(data.program);
-                            saveToStorage();
-                        }
-                    }
-                } else {
-                    const err = await res.json().catch(() => ({}));
-                    if (err.message) {
-                        notify(err.message, 'error');
-                    }
-                    // Gagal dihapus di server: tampilkan lagi sesuai data server
-                    dedupe('programs', fetchPrograms);
-                }
-            } catch (e) {
-                console.warn('Backend deleteDocument failed:', e);
-            }
+            markDocAsDeleted(document);
+            deleteDocumentBlob(document.id);
+            const idx = state.programs.findIndex(p => String(p.id) === String(programId));
+            if (idx !== -1) state.programs[idx] = mapBackendProgram(data.program);
+            notify('Dokumen berhasil dihapus.', 'info');
             return true;
+        } catch {
+            notify('Dokumen gagal dihapus.', 'error');
+            return false;
         }
-        return false;
     }
 
     async function loadDocumentContent(docId) {
@@ -1500,23 +1209,20 @@ export const useTaxStore = () => {
                 const formData = new FormData();
                 formData.append('file', rawFile);
                 formData.append('programs', JSON.stringify(rows));
-                formData.append('uploaded_by', state.currentUser?.name || 'Admin SCM');
 
-                res = await fetch('/api/programs/import', {
+                res = await apiFetch('/api/programs/import', {
                     method: 'POST',
                     headers: {
                         'Accept': 'application/json',
-                        'X-User-Role': state.currentUser?.role || ''
                     },
                     body: formData
                 });
             } else {
-                res = await fetch('/api/programs/import', {
+                res = await apiFetch('/api/programs/import', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
-                        'X-User-Role': state.currentUser?.role || ''
                     },
                     body: JSON.stringify({ programs: rows })
                 });
@@ -1534,7 +1240,6 @@ export const useTaxStore = () => {
             if (res.ok && data.success) {
                 if (Array.isArray(data.programs)) {
                     state.programs = data.programs.map(mapBackendProgram);
-                    saveToStorage();
                 } else {
                     await fetchPrograms();
                 }
@@ -1558,7 +1263,7 @@ export const useTaxStore = () => {
 
     async function fetchRawImports() {
         try {
-            const res = await fetch('/api/programs/raw-imports');
+            const res = await apiFetch('/api/programs/raw-imports');
             const data = await res.json();
             if (res.ok && data.success) {
                 rawImports.value = data.raw_imports || [];
@@ -1570,7 +1275,7 @@ export const useTaxStore = () => {
 
     async function deleteRawImport(id) {
         try {
-            const res = await fetch(`/api/programs/raw-imports/${id}`, {
+            const res = await apiFetch(`/api/programs/raw-imports/${id}`, {
                 method: 'DELETE',
                 headers: { 'Accept': 'application/json' }
             });
@@ -1772,69 +1477,71 @@ export const useTaxStore = () => {
         return docType;
     }
 
-    function normalizePhone(p) {
-        if (!p) return '';
-        let clean = String(p).replace(/[^0-9]/g, '');
-        if (clean.startsWith('62')) clean = '0' + clean.slice(2);
-        return clean;
-    }
-
-    function findUser(identifier) {
-        if (!identifier) return null;
-        const query = String(identifier).trim().toLowerCase();
-        const cleanQueryPhone = normalizePhone(query);
-
-        return state.users.find(u => {
-            const matchEmail = (u.email || '').toLowerCase() === query;
-            const userPhoneClean = normalizePhone(u.phone);
-            const matchPhone = userPhoneClean && (userPhoneClean === cleanQueryPhone || userPhoneClean.endsWith(cleanQueryPhone) || cleanQueryPhone.endsWith(userPhoneClean));
-            return matchEmail || matchPhone;
-        }) || null;
-    }
-
     // Sync with Laravel Backend
     async function fetchUsers() {
         try {
-            const res = await fetch('/api/admin/users');
+            const res = await apiFetch('/api/admin/users');
             if (res.ok) {
                 const data = await res.json();
                 if (data.success && Array.isArray(data.users)) {
                     state.users = data.users;
-                    saveUsersToStorage();
                 }
             }
         } catch (e) {
-            console.warn('Failed to fetch users from backend, using storage cache:', e);
+            console.warn('Failed to fetch users from backend, request failed:', e);
         }
     }
 
     async function fetchPrograms() {
         try {
-            const res = await fetch('/api/programs');
+            const res = await apiFetch('/api/programs');
             if (res.ok) {
                 const data = await res.json();
                 if (data.success && Array.isArray(data.programs)) {
                     state.programs = data.programs.map(mapBackendProgram);
-                    saveToStorage();
                 }
             }
         } catch (e) {
-            console.warn('Failed to fetch programs from backend, using storage cache:', e);
+            console.warn('Failed to fetch programs from backend, request failed:', e);
         }
     }
 
-    // Auto-fetch on store creation (digabung bila komponen lain sedang memuat data yang sama)
-    dedupe('users', fetchUsers);
-    dedupe('programs', fetchPrograms);
-    dedupe('rolePermissions', fetchRolePermissions);
-    dedupe('masterData', fetchMasterData);
+    async function startSession(user) {
+        clearSession();
+        if (user?.status !== 'approved' || !normalizeRoleKey(user.role)) {
+            return { success: false, message: 'Akses akun tidak aktif.' };
+        }
+        state.currentUser = user;
+        state.isLoggingOut = false;
+        await fetchRolePermissions();
+        if (state.currentUser) {
+            await Promise.all([
+                hasPermission('view_programs') && fetchPrograms(),
+                isAdmin.value && fetchUsers(),
+                fetchMasterData(),
+            ]);
+        }
+        return { success: !!state.currentUser, user };
+    }
+
+    async function restoreSession() {
+        try {
+            const resp = await apiFetch('/api/auth/me');
+            if (resp.ok) {
+                const data = await resp.json();
+                if (data.success) return await startSession(data.user);
+            }
+        } catch {}
+        clearSession();
+        return { success: false };
+    }
 
     async function registerUser({ name, phone, email, role, password }) {
         const cleanEmail = (email || '').trim().toLowerCase();
         const cleanPhone = (phone || '').trim();
 
         try {
-            const resp = await fetch('/api/auth/register', {
+            const resp = await apiFetch('/api/auth/register', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                 body: JSON.stringify({
@@ -1849,7 +1556,6 @@ export const useTaxStore = () => {
 
             const data = await resp.json();
             if (resp.ok && data.success) {
-                await fetchUsers();
                 notify(`Pendaftaran akun "${name}" berhasil dan menunggu persetujuan Admin.`);
                 return {
                     success: true,
@@ -1863,47 +1569,13 @@ export const useTaxStore = () => {
                 };
             }
         } catch (e) {
-            // Local fallback
-            const userRole = role || 'Gudang';
-            let userDivision = 'Operasional Gudang & Logistik';
-            if (userRole === 'Finance' || userRole === 'Tim Pajak') userDivision = 'Tax & Finance Compliance';
-            if (userRole === 'SCM' || userRole === 'Staf SCM') userDivision = 'Supply Chain Management';
-            const parts = (name || 'User SCM').trim().split(/\s+/);
-            const initials = (parts[0][0] + (parts[1] ? parts[1][0] : parts[0][1] || 'S')).toUpperCase();
-
-            const newUser = {
-                id: 'usr-' + Date.now(),
-                name: name.trim(),
-                phone: cleanPhone,
-                email: cleanEmail,
-                password: password || 'password123',
-                role: userRole,
-                division: userDivision,
-                initials,
-                status: 'pending',
-                registered_at: new Date().toISOString().split('T')[0]
-            };
-
-            state.users.push(newUser);
-            saveUsersToStorage();
-            notify(`Pendaftaran akun "${newUser.name}" berhasil dan menunggu persetujuan Admin.`);
-            return {
-                success: true,
-                user: newUser,
-                message: 'Pendaftaran berhasil! Akun Anda sedang menunggu verifikasi dan persetujuan dari Administrator sebelum dapat masuk.'
-            };
+            return { success: false, message: 'Server tidak dapat dihubungi. Coba lagi.' };
         }
     }
 
     async function approveUser(userId) {
-        // Optimistic update: instantly move user out of pending list
-        const target = state.users.find(u => String(u.id) === String(userId));
-        if (target) {
-            target.status = 'approved';
-        }
-
         try {
-            const resp = await fetch(`/api/admin/users/${userId}/approve`, {
+            const resp = await apiFetch(`/api/admin/users/${userId}/approve`, {
                 method: 'POST',
                 headers: { 'Accept': 'application/json' }
             });
@@ -1915,23 +1587,13 @@ export const useTaxStore = () => {
             }
         } catch (e) {}
 
-        if (target) {
-            saveUsersToStorage();
-            notify(`Akun "${target.name}" berhasil disetujui (ACC).`);
-            return true;
-        }
+        notify('Persetujuan akun gagal disimpan.', 'error');
         return false;
     }
 
     async function rejectUser(userId) {
-        // Optimistic update
-        const target = state.users.find(u => String(u.id) === String(userId));
-        if (target) {
-            target.status = 'rejected';
-        }
-
         try {
-            const resp = await fetch(`/api/admin/users/${userId}/reject`, {
+            const resp = await apiFetch(`/api/admin/users/${userId}/reject`, {
                 method: 'POST',
                 headers: { 'Accept': 'application/json' }
             });
@@ -1943,36 +1605,13 @@ export const useTaxStore = () => {
             }
         } catch (e) {}
 
-        if (target) {
-            saveUsersToStorage();
-            notify(`Pendaftaran akun "${target.name}" telah ditolak.`, 'warning');
-            return true;
-        }
+        notify('Perubahan status akun gagal disimpan.', 'error');
         return false;
     }
 
-    function loginDirect(user) {
-        state.currentUser = user;
-        state.activeOtp = null;
-        state.isLoggingOut = false;
-        try {
-            localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
-        } catch (e) {}
-        notify(`Selamat datang kembali, ${user.name} (${user.role})!`);
-        return { success: true, user };
-    }
-
     async function deleteUser(userId) {
-        // Optimistic removal
-        const index = state.users.findIndex(u => String(u.id) === String(userId));
-        let removed = null;
-        if (index !== -1) {
-            removed = state.users.splice(index, 1)[0];
-            saveUsersToStorage();
-        }
-
         try {
-            const resp = await fetch(`/api/admin/users/${userId}`, {
+            const resp = await apiFetch(`/api/admin/users/${userId}`, {
                 method: 'DELETE',
                 headers: { 'Accept': 'application/json' }
             });
@@ -1984,16 +1623,13 @@ export const useTaxStore = () => {
             }
         } catch (e) {}
 
-        if (removed) {
-            notify(`Akun "${removed.name}" telah dihapus.`, 'warning');
-            return true;
-        }
+        notify('Akun gagal dihapus.', 'error');
         return false;
     }
 
     async function createUser(userData) {
         try {
-            const resp = await fetch('/api/admin/users', {
+            const resp = await apiFetch('/api/admin/users', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                 body: JSON.stringify(userData)
@@ -2012,7 +1648,7 @@ export const useTaxStore = () => {
 
     async function updateUser(userId, userData) {
         try {
-            const resp = await fetch(`/api/admin/users/${userId}`, {
+            const resp = await apiFetch(`/api/admin/users/${userId}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                 body: JSON.stringify(userData)
@@ -2031,14 +1667,14 @@ export const useTaxStore = () => {
 
     async function validatePasswordCredentials(email, password) {
         try {
-            const resp = await fetch('/api/auth/validate-password', {
+            const resp = await apiFetch('/api/auth/validate-password', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                 body: JSON.stringify({ email, password })
             });
             const data = await resp.json();
             if (resp.ok && data.success) {
-                return { success: true, user: data.user };
+                return startSession(data.user);
             }
             return {
                 success: false,
@@ -2046,35 +1682,13 @@ export const useTaxStore = () => {
                 message: data.message || 'Email atau kata sandi salah.'
             };
         } catch (e) {
-            // Fallback to local check
-            const user = findUser(email);
-            if (!user) {
-                return { success: false, message: 'Alamat email tidak terdaftar pada sistem SCM TaxVault.' };
-            }
-            if (user.status === 'pending') {
-                return {
-                    success: false,
-                    isPending: true,
-                    message: 'Akun Anda sedang menunggu verifikasi dan persetujuan dari Administrator.'
-                };
-            }
-            if (user.status === 'rejected') {
-                return {
-                    success: false,
-                    message: 'Pendaftaran akun Anda ditolak oleh Administrator. Silakan hubungi Admin SCM.'
-                };
-            }
-            // Tanpa kata sandi master: hanya kata sandi akun itu sendiri
-            if (!user.password || password !== user.password) {
-                return { success: false, message: 'Kata sandi tidak sesuai. Silakan coba lagi.' };
-            }
-            return { success: true, user };
+            return { success: false, message: 'Server tidak dapat dihubungi. Coba lagi.' };
         }
     }
 
     async function sendOtp(identifier) {
         try {
-            const resp = await fetch('/api/auth/send-otp', {
+            const resp = await apiFetch('/api/auth/send-otp', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                 body: JSON.stringify({ identifier })
@@ -2084,14 +1698,12 @@ export const useTaxStore = () => {
             if (resp.ok && data.success) {
                 state.activeOtp = {
                     identifier,
-                    code: data.otp,
                     phone: data.phone,
                     name: data.name,
                     expiresAt: Date.now() + 5 * 60 * 1000,
                 };
                 return {
                     success: true,
-                    otp: data.otp,
                     phone: data.phone,
                     name: data.name
                 };
@@ -2104,38 +1716,7 @@ export const useTaxStore = () => {
                 message: data.message || 'Gagal mengirimkan OTP via WhatsApp.'
             };
         } catch (e) {
-            // Local fallback
-            const user = findUser(identifier);
-            if (!user) {
-                return {
-                    success: false,
-                    notRegistered: true,
-                    message: 'Nomor WhatsApp belum terdaftar di database. Silakan lakukan registrasi akun terlebih dahulu.'
-                };
-            }
-            if (user.status === 'pending') {
-                return {
-                    success: false,
-                    isPending: true,
-                    message: 'Akun Anda sedang menunggu persetujuan dari Administrator sebelum dapat login.'
-                };
-            }
-
-            const code = Math.floor(100000 + Math.random() * 900000).toString();
-            state.activeOtp = {
-                identifier,
-                code,
-                expiresAt: Date.now() + 5 * 60 * 1000,
-                user
-            };
-
-            return {
-                success: true,
-                otp: code,
-                phone: user.phone,
-                name: user.name,
-                user
-            };
+            return { success: false, message: 'Server tidak dapat dihubungi. Coba lagi.' };
         }
     }
 
@@ -2144,7 +1725,7 @@ export const useTaxStore = () => {
         const activeIdentifier = state.activeOtp?.identifier || '';
 
         try {
-            const resp = await fetch('/api/auth/verify-otp', {
+            const resp = await apiFetch('/api/auth/verify-otp', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                 body: JSON.stringify({ otp: inputCode, identifier: activeIdentifier })
@@ -2152,45 +1733,12 @@ export const useTaxStore = () => {
             const data = await resp.json();
 
             if (resp.ok && data.success) {
-                const user = data.user;
-                state.currentUser = user;
-                state.activeOtp = null;
-                try {
-                    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
-                } catch (e) {}
-                notify(`Selamat datang, ${user.name} (${user.role})!`);
-                return { success: true, user };
+                return startSession(data.user);
             }
-            // Server sudah memutuskan kodenya salah: jangan dicocokkan ulang secara lokal
             return { success: false, message: data.message || 'Kode OTP salah atau telah kedaluwarsa.' };
-        } catch (e) {}
-
-        // Server tidak terjangkau: cocokkan dengan kode yang dibuat lokal (tanpa kode master)
-        const localUser = state.activeOtp?.user || findUser(activeIdentifier);
-        if (state.activeOtp && localUser && inputCode === state.activeOtp.code) {
-            const user = localUser;
-            state.currentUser = user;
-            state.activeOtp = null;
-            try {
-                localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
-            } catch (e) {}
-            notify(`Selamat datang, ${user.name} (${user.role})!`);
-            return { success: true, user };
+        } catch {
+            return { success: false, message: 'Verifikasi gagal. Coba lagi.' };
         }
-
-        return { success: false, message: 'Kode OTP salah atau telah kedaluwarsa. Pastikan 6-digit angka sesuai.' };
-    }
-
-    function login(email, password) {
-        const res = validatePasswordCredentials(email, password);
-        if (!res.success) return res;
-
-        state.currentUser = res.user;
-        try {
-            localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(res.user));
-        } catch (e) {}
-        notify(`Selamat datang kembali, ${res.user.name} (${res.user.role})!`);
-        return { success: true, user: res.user };
     }
 
     function beginLogout() {
@@ -2200,24 +1748,19 @@ export const useTaxStore = () => {
         state.activeNotification = null;
     }
 
-    function logout() {
-        state.currentUser = null;
-        state.activeOtp = null;
-        state.isLoggingOut = false;
-        state.isImportModalOpen = false;
-        state.isApprovalModalOpen = false;
+    async function logout() {
         try {
-            localStorage.removeItem(USER_STORAGE_KEY);
-        } catch (e) {}
-        fetch('/api/auth/logout', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: {
-                Accept: 'application/json',
-                'Content-Type': 'application/json',
-            },
-        }).catch(() => {});
-        notify('Anda telah berhasil keluar dari sistem.', 'info');
+            const response = await apiFetch('/api/auth/logout', { method: 'POST' });
+            if (!response.ok) throw new Error();
+            clearSession();
+            notify('Anda telah berhasil keluar dari sistem.', 'info');
+            return true;
+        } catch {
+            notify('Gagal keluar dari server. Periksa koneksi dan coba lagi.', 'error');
+            return false;
+        } finally {
+            state.isLoggingOut = false;
+        }
     }
 
     const currentUser = computed(() => state.currentUser);
@@ -2243,7 +1786,7 @@ export const useTaxStore = () => {
     const pendingUsersCount = computed(() => pendingUsers.value.length);
     const isAdmin = computed(() => {
         const role = state.currentUser?.role || '';
-        return role === 'Admin SCM' || role.toLowerCase().includes('admin');
+        return role === 'Admin SCM';
     });
 
     const isGudang = computed(() => {
@@ -2265,7 +1808,7 @@ export const useTaxStore = () => {
         const userRole = customRole || state.currentUser?.role || '';
         const roleKey = normalizeRoleKey(userRole);
         if (roleKey === 'Admin SCM') return true;
-        const perms = state.rolePermissions?.[roleKey] || DEFAULT_ROLE_PERMISSIONS[roleKey];
+        const perms = state.rolePermissions?.[roleKey];
         if (!perms) return false;
         return Boolean(perms[permissionKey]);
     }
@@ -2335,12 +1878,11 @@ export const useTaxStore = () => {
 
     async function fetchRolePermissions() {
         try {
-            const resp = await fetch('/api/admin/role-permissions');
+            const resp = await apiFetch(isAdmin.value ? '/api/admin/role-permissions' : '/api/auth/permissions');
             if (resp.ok) {
                 const data = await resp.json();
                 if (data.success && data.permissions) {
                     state.rolePermissions = data.permissions;
-                    localStorage.setItem(ROLE_PERMISSIONS_STORAGE_KEY, JSON.stringify(data.permissions));
                 }
             }
         } catch (e) {
@@ -2351,24 +1893,22 @@ export const useTaxStore = () => {
     async function saveRolePermissions(newPermissions) {
         state.isSavingPermissions = true;
         try {
-            state.rolePermissions = JSON.parse(JSON.stringify(newPermissions));
-            localStorage.setItem(ROLE_PERMISSIONS_STORAGE_KEY, JSON.stringify(state.rolePermissions));
-
-            const resp = await fetch('/api/admin/role-permissions', {
+            const resp = await apiFetch('/api/admin/role-permissions', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                 body: JSON.stringify({ permissions: newPermissions })
             });
             const data = await resp.json();
             if (resp.ok && data.success) {
+                state.rolePermissions = data.permissions;
                 notify(data.message || 'Hak akses role berhasil disimpan.');
                 return { success: true };
             }
-            notify(data.message || 'Gagal menyimpan ke server, disimpan di sesi lokal.', 'info');
+            notify(data.message || 'Gagal menyimpan hak akses.', 'error');
             return { success: false, message: data.message };
         } catch (e) {
-            notify('Perubahan hak akses berhasil disimpan di lokal browser.', 'info');
-            return { success: true };
+            notify('Gagal menyimpan hak akses.', 'error');
+            return { success: false };
         } finally {
             state.isSavingPermissions = false;
         }
@@ -2381,12 +1921,11 @@ export const useTaxStore = () => {
 
     async function fetchMasterData() {
         try {
-            const resp = await fetch('/api/master-data');
+            const resp = await apiFetch('/api/master-data');
             if (resp.ok) {
                 const data = await resp.json();
                 if (data.success && data.data) {
                     state.masterData = data.data;
-                    saveMasterDataToStorage(data.data);
                 }
             }
         } catch (e) {
@@ -2396,7 +1935,7 @@ export const useTaxStore = () => {
 
     async function addMasterItem(type, item) {
         try {
-            const resp = await fetch('/api/master-data/item', {
+            const resp = await apiFetch('/api/master-data/item', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                 body: JSON.stringify({ type, item })
@@ -2405,24 +1944,19 @@ export const useTaxStore = () => {
             if (resp.ok && data.success) {
                 state.masterData = data.data;
                 _syncSharedPpnRules(data.data?.ppn_rules);
-                saveMasterDataToStorage(data.data);
                 notify(data.message || 'Item data master berhasil ditambahkan.');
                 return { success: true, data: data.data };
             }
             notify(data.message || 'Gagal menambahkan item.', 'error');
             return { success: false, message: data.message };
         } catch (e) {
-            if (!state.masterData[type]) state.masterData[type] = [];
-            state.masterData[type].push(item);
-            saveMasterDataToStorage();
-            notify('Item data master berhasil disimpan secara lokal.');
-            return { success: true, data: state.masterData };
+            return { success: false, message: 'Server tidak dapat dihubungi. Coba lagi.' };
         }
     }
 
     async function updateMasterItem(type, oldValue, item) {
         try {
-            const resp = await fetch('/api/master-data/update-item', {
+            const resp = await apiFetch('/api/master-data/update-item', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                 body: JSON.stringify({ type, oldValue, item })
@@ -2431,7 +1965,6 @@ export const useTaxStore = () => {
             if (resp.ok && data.success) {
                 state.masterData = data.data;
                 _syncSharedPpnRules(data.data?.ppn_rules);
-                saveMasterDataToStorage(data.data);
                 notify(data.message || 'Item data master berhasil diperbarui.');
                 return { success: true, data: data.data };
             }
@@ -2445,7 +1978,7 @@ export const useTaxStore = () => {
 
     async function deleteMasterItem(type, value) {
         try {
-            const resp = await fetch('/api/master-data/delete-item', {
+            const resp = await apiFetch('/api/master-data/delete-item', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                 body: JSON.stringify({ type, value })
@@ -2454,7 +1987,6 @@ export const useTaxStore = () => {
             if (resp.ok && data.success) {
                 state.masterData = data.data;
                 _syncSharedPpnRules(data.data?.ppn_rules);
-                saveMasterDataToStorage(data.data);
                 notify(data.message || 'Item data master berhasil dihapus.');
                 return { success: true, data: data.data };
             }
@@ -2468,7 +2000,7 @@ export const useTaxStore = () => {
 
     async function resetMasterData() {
         try {
-            const resp = await fetch('/api/master-data/reset', {
+            const resp = await apiFetch('/api/master-data/reset', {
                 method: 'POST',
                 headers: { 'Accept': 'application/json' }
             });
@@ -2476,15 +2008,11 @@ export const useTaxStore = () => {
             if (resp.ok && data.success) {
                 state.masterData = data.data;
                 _syncSharedPpnRules(data.data?.ppn_rules);
-                saveMasterDataToStorage(data.data);
                 notify(data.message || 'Data master berhasil dikembalikan ke default.');
                 return { success: true };
             }
         } catch (e) {
-            state.masterData = JSON.parse(JSON.stringify(DEFAULT_MASTER_DATA));
-            saveMasterDataToStorage();
-            notify('Data master direset ke default.');
-            return { success: true };
+            return { success: false, message: 'Server tidak dapat dihubungi. Coba lagi.' };
         }
     }
 
@@ -2492,42 +2020,9 @@ export const useTaxStore = () => {
     // isNonPpn = true -> kategori ini masuk daftar Non-PPN (0%)
     // isNonPpn = false -> hapus dari daftar Non-PPN (jadi 11%)
     async function setPpnRule(categoryName, isNonPpn) {
-        if (!state.masterData.ppn_rules) {
-            state.masterData.ppn_rules = [...DEFAULT_MASTER_DATA.ppn_rules];
-        }
-        const current = [...state.masterData.ppn_rules];
-        const exists = current.some(c => c.toLowerCase().trim() === categoryName.toLowerCase().trim());
-        if (isNonPpn && !exists) {
-            state.masterData.ppn_rules = [...current, categoryName];
-        } else if (!isNonPpn && exists) {
-            state.masterData.ppn_rules = current.filter(c => c.toLowerCase().trim() !== categoryName.toLowerCase().trim());
-        } else {
-            return { success: true }; // no change needed
-        }
-        _syncSharedPpnRules(state.masterData.ppn_rules);
-        saveMasterDataToStorage();
-
-        // Sync ke backend via addMasterItem dengan type ppn_rules
-        try {
-            const resp = await fetch('/api/master-data/item', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({ type: 'ppn_rules', item: state.masterData.ppn_rules })
-            });
-            if (resp.ok) {
-                const data = await resp.json();
-                if (data.success && data.data) {
-                    state.masterData = data.data;
-                    _syncSharedPpnRules(data.data?.ppn_rules);
-                    saveMasterDataToStorage(data.data);
-                }
-            }
-        } catch (e) {
-            // Fallback ke lokal saja
-        }
-        const action = isNonPpn ? 'dikecualikan dari PPN (0%)' : 'dikenakan PPN 11%';
-        notify(`Kategori "${categoryName}" ${action}.`);
-        return { success: true };
+        const current = state.masterData.ppn_rules ?? DEFAULT_MASTER_DATA.ppn_rules;
+        const others = current.filter(c => c.toLowerCase().trim() !== categoryName.toLowerCase().trim());
+        return addMasterItem('ppn_rules', isNonPpn ? [...others, categoryName] : others);
     }
 
     function openImportModal() {
@@ -2596,15 +2091,12 @@ export const useTaxStore = () => {
         approveUser,
         rejectUser,
         deleteUser,
-        findUser,
         sendOtp,
         verifyOtp,
         validatePasswordCredentials,
-        login,
-        loginDirect,
+        restoreSession,
         beginLogout,
         logout,
-        demoUsers: computed(() => state.users.filter(u => u.status === 'approved')),
         getProgramById,
         addProgram,
         updateProgram,

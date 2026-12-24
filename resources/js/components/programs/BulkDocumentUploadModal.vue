@@ -20,14 +20,14 @@
       >
         <input ref="fileInput" type="file" multiple accept=".pdf,.jpg,.jpeg,.png" class="hidden" @change="handlePick" />
         <p class="font-medium text-slate-700 dark:text-slate-300">Tarik invoice / faktur pajak ke sini atau pilih dari komputer</p>
-        <p class="mt-1 text-[11px] text-slate-400 dark:text-slate-500">PDF, JPG, PNG · maks. 15 MB per berkas · PDF gabungan juga bisa</p>
+        <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">PDF, JPG, PNG · maks. 15 MB per berkas · PDF gabungan juga bisa</p>
       </div>
 
       <label class="flex items-start gap-2.5 cursor-pointer">
         <input v-model="splitPages" type="checkbox" class="mt-0.5 w-3.5 h-3.5 rounded accent-slate-700 cursor-pointer" />
         <span>
           <span class="block font-medium text-slate-700 dark:text-slate-300">Pecah PDF per halaman</span>
-          <span class="block text-[11px] text-slate-400 dark:text-slate-500">
+          <span class="block text-xs text-slate-400 dark:text-slate-500">
             Untuk PDF gabungan: tiap halaman diproses sebagai dokumen sendiri dan masuk ke programnya masing-masing.
           </span>
         </span>
@@ -40,13 +40,13 @@
         <li v-for="(entry, index) in entries" :key="entry.key" class="px-3 py-2 flex items-center justify-between gap-3">
           <div class="min-w-0">
             <p class="truncate font-medium text-slate-800 dark:text-slate-200" :title="entry.file.name">{{ entry.file.name }}</p>
-            <p v-if="entry.pages > 1" class="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">
+            <p v-if="entry.pages > 1" class="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
               {{ entry.pages }} halaman{{ splitPages ? ` · dipecah jadi ${entry.pages} dokumen` : '' }}
             </p>
           </div>
           <button
             type="button"
-            class="shrink-0 text-[11px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+            class="shrink-0 text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
             :disabled="isSending"
             @click="entries.splice(index, 1)"
           >
@@ -71,7 +71,6 @@
         :disabled="entries.length === 0 || isSending"
         @click="send"
       >
-        <Loader2 v-if="isSending" class="w-3.5 h-3.5 animate-spin text-slate-500" />
         {{ isSending ? 'Memecah PDF…' : (entries.length > 0 ? `Kirim ${documentCount} dokumen` : 'Kirim') }}
       </button>
     </template>
@@ -80,7 +79,7 @@
 
 <script setup>
 import { ref, computed } from 'vue';
-import { Loader2 } from 'lucide-vue-next';
+
 import Dialog from '../ui/Dialog.vue';
 import { useDocumentUploadQueue } from '../../store/documentUploadQueue';
 import { countPdfPages, splitPdfPages } from '../../utils/pdfSplit';

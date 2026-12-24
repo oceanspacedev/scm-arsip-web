@@ -17,50 +17,48 @@
 
     <!-- Desktop -->
     <div class="hidden md:block overflow-x-auto">
-      <table class="w-full text-left text-xs">
+      <table class="data-table">
         <thead>
-          <tr class="border-b border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
-            <th class="py-2.5 px-5 font-medium">Program</th>
-            <th class="py-2.5 px-5 font-medium">Dokumen Kurang</th>
-            <th class="py-2.5 px-5 font-medium">Tanggal</th>
-            <th class="py-2.5 px-5"><span class="sr-only">Aksi</span></th>
+          <tr>
+            <th>Program</th>
+            <th>Dokumen Kurang</th>
+            <th>Tanggal</th>
+            <th class="text-right">Aksi</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+        <tbody>
           <tr v-if="alertList.length === 0">
-            <td colspan="4" class="py-8 text-center text-slate-400 dark:text-slate-500">
+            <td colspan="4" class="text-center">
               Semua program sudah lengkap dokumennya.
             </td>
           </tr>
           <tr
             v-for="item in alertList"
             :key="item.id"
-            class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
           >
-            <td class="py-2.5 px-5">
+            <td>
               <router-link
                 :to="`/programs/${item.id}`"
-                class="block max-w-[28rem] truncate font-medium text-slate-800 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white"
+                class="block max-w-[28rem] truncate font-medium text-blue-700 dark:text-blue-300 hover:underline underline-offset-2"
               >
                 {{ item.name }}
               </router-link>
-              <span v-if="item.supplier" class="block max-w-[28rem] truncate text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+              <span v-if="item.supplier" class="block max-w-[28rem] truncate table-meta mt-0.5">
                 {{ item.supplier }}
               </span>
             </td>
-            <td class="py-2.5 px-5 whitespace-nowrap text-slate-700 dark:text-slate-300">
+            <td class="whitespace-nowrap">
               <span class="inline-flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="item.dotColor === 'red' ? 'bg-rose-500' : 'bg-amber-500'"></span>
                 {{ item.missingDoc }}
               </span>
             </td>
-            <td class="py-2.5 px-5 whitespace-nowrap text-slate-500 dark:text-slate-400 tabular-nums">
+            <td class="whitespace-nowrap tabular-nums">
               {{ item.date }}
             </td>
-            <td class="py-2.5 px-5 text-right">
+            <td class="text-right">
               <router-link
                 :to="`/programs/${item.id}`"
-                class="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+                class="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
               >
                 Lihat
               </router-link>
@@ -83,11 +81,10 @@
       >
         <div class="flex items-start justify-between gap-3">
           <p class="min-w-0 text-xs font-medium text-slate-800 dark:text-slate-200 leading-snug">{{ item.name }}</p>
-          <span class="shrink-0 text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">{{ item.date }}</span>
+          <span class="shrink-0 text-xs text-slate-400 dark:text-slate-500 tabular-nums">{{ item.date }}</span>
         </div>
-        <p v-if="item.supplier" class="text-[11px] text-slate-400 dark:text-slate-500 truncate mt-0.5">{{ item.supplier }}</p>
-        <p class="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300">
-          <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="item.dotColor === 'red' ? 'bg-rose-500' : 'bg-amber-500'"></span>
+        <p v-if="item.supplier" class="text-xs text-slate-400 dark:text-slate-500 truncate mt-0.5">{{ item.supplier }}</p>
+        <p class="mt-1.5 flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
           Kurang: {{ item.missingDoc }}
         </p>
       </router-link>
@@ -97,7 +94,7 @@
 
 <script setup>
 import { computed } from 'vue';
-import { useTaxStore, formatDate, getMissingDocuments, getCompleteness } from '../../store/taxStore';
+import { useTaxStore, formatDate, getMissingDocuments } from '../../store/taxStore';
 
 const store = useTaxStore();
 
@@ -120,16 +117,13 @@ const alertList = computed(() => {
     .slice(0, 10)
     .map(p => {
       const missing = getMissingDocuments(p);
-      const completeness = getCompleteness(p);
-      const dotColor = completeness.count === 0 ? 'red' : 'orange';
 
       return {
         id: p.id,
         name: p.program_name,
         supplier: p.supplier,
         missingDoc: missing.join(', ') || 'Belum Ada Dokumen',
-        date: formatDate(p.program_date),
-        dotColor: dotColor
+        date: formatDate(p.program_date)
       };
     });
 });

@@ -2,16 +2,14 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
+use Tests\ScmApiTestCase;
 use App\Models\Program;
 use App\Models\ProgramDocument;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 
-class ProgramDocumentStorageTest extends TestCase
+class ProgramDocumentStorageTest extends ScmApiTestCase
 {
-    use RefreshDatabase;
 
     private const S3_ENV = [
         'AWS_ENDPOINT' => 'https://s3.test',
@@ -61,7 +59,6 @@ class ProgramDocumentStorageTest extends TestCase
             'file' => UploadedFile::fake()->create('memo.pdf', 12, 'application/pdf'),
         ], [
             'Accept' => 'application/json',
-            'X-User-Role' => 'Admin SCM'
         ]);
     }
 
@@ -89,10 +86,11 @@ class ProgramDocumentStorageTest extends TestCase
 
         $document = ProgramDocument::firstOrFail();
         $this->assertStringStartsWith('uploads/documents/', $document->file_path);
-        $this->assertFileExists(public_path($document->file_path));
+        $this->assertFileDoesNotExist(public_path($document->file_path));
+        $this->assertFileExists(storage_path('app/private/documents/'.basename($document->file_path)));
+        $this->get('/api/programs/1/documents/'.$document->id.'/file')->assertOk();
         Http::assertNothingSent();
 
-        @unlink(public_path($document->file_path));
     }
 
     public function test_upload_falls_back_to_local_when_s3_rejects_the_file()
@@ -104,9 +102,10 @@ class ProgramDocumentStorageTest extends TestCase
 
         $document = ProgramDocument::firstOrFail();
         $this->assertStringStartsWith('uploads/documents/', $document->file_path);
-        $this->assertFileExists(public_path($document->file_path));
+        $this->assertFileDoesNotExist(public_path($document->file_path));
+        $this->assertFileExists(storage_path('app/private/documents/'.basename($document->file_path)));
+        $this->get('/api/programs/1/documents/'.$document->id.'/file')->assertOk();
 
-        @unlink(public_path($document->file_path));
     }
 
     public function test_document_file_is_served_from_s3()
@@ -140,7 +139,7 @@ class ProgramDocumentStorageTest extends TestCase
             'file_path' => 'dokumen_program/1/doc_x.pdf',
         ]);
 
-        $this->deleteJson('/api/programs/1/documents/doc-1', [], ['X-User-Role' => 'Admin SCM'])->assertOk();
+        $this->deleteJson('/api/programs/1/documents/doc-1', [])->assertOk();
 
         Http::assertSent(fn ($request) => $request->method() === 'DELETE'
             && $request->url() === 'https://s3.test/scm/dokumen_program/1/doc_x.pdf');
@@ -155,6 +154,6 @@ class ProgramDocumentStorageTest extends TestCase
         $documents = collect($this->getJson('/api/programs')->json('programs.0.documents'))->keyBy('id');
 
         $this->assertStringEndsWith('/api/programs/1/documents/doc-s3/file', $documents['doc-s3']['file_url']);
-        $this->assertStringEndsWith('/uploads/documents/b.pdf', $documents['doc-local']['file_url']);
+        $this->assertStringEndsWith('/api/programs/1/documents/doc-local/file', $documents['doc-local']['file_url']);
     }
 }

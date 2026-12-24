@@ -7,10 +7,10 @@
 
     <link rel="icon" type="image/svg+xml" href="/images/arsip-symbol.svg">
 
-    <!-- Font: Inter -->
+    <!-- Font: Roboto -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
     
     <!-- SheetJS for Excel (.xlsx, .xls) Import -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -32,7 +32,7 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-[#F8FAFC] dark:bg-[#090D16] text-[#0F172A] dark:text-[#F8FAFC] antialiased font-sans selection:bg-[#E0F2FE] selection:text-[#0369A1] transition-colors">
+<body class="bg-[#f8f8f8] dark:bg-[#090D16] text-[#464646] dark:text-[#F8FAFC] antialiased font-sans selection:bg-[#E0F2FE] selection:text-[#0369A1] transition-colors">
     <div id="app"></div>
 </body>
 </html>

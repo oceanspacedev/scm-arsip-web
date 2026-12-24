@@ -26,7 +26,7 @@
           class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
           @click="store.closeApprovalModal()"
         >
-          <X class="w-5 h-5" />
+          Tutup
         </button>
       </div>
 
@@ -41,7 +41,7 @@
           <span>Menunggu Persetujuan</span>
           <span
             v-if="pendingUsers.length > 0"
-            class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-400 border border-amber-300/40"
+            class="px-1.5 py-0.2 rounded-full text-xs font-bold bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-400 border border-amber-300/40"
           >
             {{ pendingUsers.length }}
           </span>
@@ -63,7 +63,6 @@
         <!-- Tab 1: Menunggu Persetujuan (Pending) -->
         <div v-if="activeTab === 'pending'" class="space-y-3">
           <div v-if="pendingUsers.length === 0" class="py-12 text-center text-slate-400 space-y-2">
-            <CheckCircle2 class="w-9 h-9 text-slate-300 dark:text-slate-600 mx-auto" />
             <p class="font-semibold text-slate-800 dark:text-slate-200 text-sm">Tidak Ada Pengajuan Tertunda</p>
             <p class="text-xs max-w-sm mx-auto text-slate-500 dark:text-slate-400">
               Semua pendaftaran akun baru telah diverifikasi dan diproses.
@@ -78,16 +77,15 @@
             <div class="space-y-1">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="font-bold text-slate-900 dark:text-white text-sm">{{ user.name }}</span>
-                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                <span class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                   {{ user.role }}
                 </span>
-                <span class="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-400">
-                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                <span class="inline-flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400">
                   <span>Menunggu ACC</span>
                 </span>
               </div>
 
-              <div class="text-slate-500 dark:text-slate-400 text-[11px] flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono">
+              <div class="text-slate-500 dark:text-slate-400 text-xs flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono">
                 <span>{{ user.email }}</span>
                 <span>•</span>
                 <span>{{ user.phone }}</span>
@@ -104,7 +102,6 @@
                 @click="handleDelete(user)"
                 title="Hapus Pengajuan Akun"
               >
-                <Trash2 class="w-3.5 h-3.5" />
                 <span>Hapus</span>
               </button>
 
@@ -124,7 +121,6 @@
                 @click="approveUser(user.id)"
               >
                 <span v-if="processingId === user.id" class="w-3.5 h-3.5 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin"></span>
-                <Check v-else class="w-3.5 h-3.5" />
                 <span>{{ processingId === user.id ? 'Memproses...' : 'Setujui (ACC)' }}</span>
               </button>
             </div>
@@ -133,45 +129,41 @@
 
         <!-- Tab 2: Semua Pengguna -->
         <div v-else class="border border-slate-200 dark:border-slate-800 rounded-lg overflow-x-auto">
-          <table class="w-full text-left text-xs min-w-[500px]">
-            <thead class="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+          <table class="data-table min-w-[500px]">
+            <thead>
               <tr>
-                <th class="py-2.5 px-3.5">Nama & Kontak</th>
-                <th class="py-2.5 px-3.5">Role</th>
-                <th class="py-2.5 px-3.5 text-center">Status</th>
-                <th class="py-2.5 px-3.5 text-right">Aksi</th>
+                <th>Nama & Kontak</th>
+                <th>Role</th>
+                <th class="text-center">Status</th>
+                <th class="text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
-              <tr v-for="user in allUsers" :key="user.id" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
-                <td class="py-2.5 px-3.5">
-                  <div class="font-semibold text-slate-900 dark:text-white">{{ user.name }}</div>
-                  <div class="text-slate-400 dark:text-slate-500 text-[11px] font-mono">{{ user.email }} • {{ user.phone }}</div>
+            <tbody>
+              <tr v-for="user in allUsers" :key="user.id">
+                <td>
+                  <div class="text-slate-900 dark:text-white">{{ user.name }}</div>
+                  <div class="table-meta font-mono">{{ user.email }} • {{ user.phone }}</div>
                 </td>
-                <td class="py-2.5 px-3.5">
-                  <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                <td>
+                  <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                     {{ user.role }}
                   </span>
                 </td>
-                <td class="py-2.5 px-3.5 text-center">
+                <td class="text-center">
                   <span
-                    class="px-2 py-0.5 rounded-full text-[10px] font-semibold"
-                    :class="{
-                      'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700': user.status === 'approved',
-                      'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-400 border border-amber-200 dark:border-amber-900/60': user.status === 'pending',
-                      'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-900/60': user.status === 'rejected'
-                    }"
+                    class="status-badge"
+                    :class="user.status === 'approved' ? 'status-green' : user.status === 'pending' ? 'status-amber' : 'status-red'"
                   >
                     {{ user.status === 'approved' ? 'Disetujui' : user.status === 'pending' ? 'Menunggu' : 'Ditolak' }}
                   </span>
                 </td>
-                <td class="py-2.5 px-3.5 text-right">
+                <td class="text-right">
                   <div class="inline-flex items-center gap-1.5" v-if="user.email !== 'admin@scm.corp'">
                     <button
                       v-if="user.status !== 'approved'"
                       type="button"
                       :disabled="processingId === user.id"
-                      class="px-2.5 py-1 rounded text-[10px] transition-colors cursor-pointer disabled:opacity-60 flex items-center gap-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium"
+                      class="px-2.5 py-1 rounded transition-colors cursor-pointer disabled:opacity-60 flex items-center gap-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
                       @click="approveUser(user.id)"
                       title="Setujui Akun"
                     >
@@ -182,7 +174,7 @@
                       v-if="user.status !== 'rejected'"
                       type="button"
                       :disabled="processingId === user.id"
-                      class="px-2 py-1 rounded text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-[10px] font-medium border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+                      class="px-2 py-1 rounded text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer disabled:opacity-50"
                       @click="rejectUser(user.id)"
                       title="Tolak Akun"
                     >
@@ -191,15 +183,14 @@
                     <button
                       type="button"
                       :disabled="processingId === user.id"
-                      class="px-2 py-1 rounded text-rose-600 dark:text-rose-400 hover:text-white hover:bg-rose-600 text-[10px] font-medium border border-rose-200 dark:border-rose-900/60 hover:border-rose-600 transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                      class="px-2 py-1 rounded text-rose-600 dark:text-rose-400 hover:text-white hover:bg-rose-600 border border-rose-200 dark:border-rose-900/60 hover:border-rose-600 transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1"
                       @click="handleDelete(user)"
                       title="Hapus Akun Pengguna"
                     >
-                      <Trash2 class="w-3 h-3" />
                       <span>Hapus</span>
                     </button>
                   </div>
-                  <span v-else class="text-[10px] text-slate-400 dark:text-slate-500">Super Admin</span>
+                  <span v-else class="table-meta">Super Admin</span>
                 </td>
               </tr>
             </tbody>
@@ -230,10 +221,6 @@
         @click.self="cancelDelete"
       >
         <div class="w-full max-w-sm bg-white dark:bg-[#111827] rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden transform transition-all p-6 text-center space-y-4">
-          <!-- Danger Icon -->
-          <div class="w-12 h-12 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/60 flex items-center justify-center mx-auto shadow-2xs">
-            <Trash2 class="w-6 h-6" />
-          </div>
 
           <!-- Header Text -->
           <div class="space-y-1">
@@ -248,20 +235,20 @@
           <!-- User Details Box -->
           <div class="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-800 text-left text-xs space-y-1.5 text-slate-600 dark:text-slate-400">
             <div class="flex justify-between items-center">
-              <span class="text-slate-400 dark:text-slate-500 text-[11px]">Email:</span>
+              <span class="text-slate-400 dark:text-slate-500 text-xs">Email:</span>
               <span class="font-mono text-slate-900 dark:text-slate-200 font-medium">{{ userToDelete.email }}</span>
             </div>
             <div class="flex justify-between items-center">
-              <span class="text-slate-400 dark:text-slate-500 text-[11px]">Role:</span>
-              <span class="font-medium text-emerald-800 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded text-[10px] border border-emerald-200 dark:border-emerald-800">{{ userToDelete.role }}</span>
+              <span class="text-slate-400 dark:text-slate-500 text-xs">Role:</span>
+              <span class="font-medium text-emerald-800 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded text-xs border border-emerald-200 dark:border-emerald-800">{{ userToDelete.role }}</span>
             </div>
             <div class="flex justify-between items-center" v-if="userToDelete.phone">
-              <span class="text-slate-400 dark:text-slate-500 text-[11px]">WhatsApp:</span>
+              <span class="text-slate-400 dark:text-slate-500 text-xs">WhatsApp:</span>
               <span class="font-mono text-slate-900 dark:text-slate-200">{{ userToDelete.phone }}</span>
             </div>
           </div>
 
-          <p class="text-[11px] text-rose-700 dark:text-rose-400 bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 rounded-lg p-2 leading-relaxed">
+          <p class="text-xs text-rose-700 dark:text-rose-400 bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 rounded-lg p-2 leading-relaxed">
             Data akun ini akan dihapus secara permanen dari sistem dan tidak dapat dipulihkan.
           </p>
 
@@ -294,7 +281,7 @@
 
 <script setup>
 import { ref, computed } from 'vue';
-import { X, Check, CheckCircle2, Trash2 } from 'lucide-vue-next';
+
 import { useTaxStore } from '../../store/taxStore';
 
 const store = useTaxStore();

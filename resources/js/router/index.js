@@ -3,6 +3,9 @@ import AppShell from '../components/layout/AppShell.vue';
 import DashboardView from '../views/DashboardView.vue';
 import ProgramsView from '../views/ProgramsView.vue';
 import ProgramDetailView from '../views/ProgramDetailView.vue';
+import HistoryView from '../views/HistoryView.vue';
+import RolePermissionsView from '../views/RolePermissionsView.vue';
+import MasterDataView from '../views/MasterDataView.vue';
 import SettingsView from '../views/SettingsView.vue';
 import UsersView from '../views/UsersView.vue';
 import LoginView from '../views/LoginView.vue';
@@ -49,7 +52,7 @@ const routes = [
             {
                 path: 'history',
                 name: 'history',
-                component: () => import('../views/HistoryView.vue'),
+                component: HistoryView,
                 meta: { title: 'History - SCM TaxVault' }
             },
             {
@@ -61,13 +64,13 @@ const routes = [
             {
                 path: 'permissions',
                 name: 'permissions',
-                component: () => import('../views/RolePermissionsView.vue'),
+                component: RolePermissionsView,
                 meta: { title: 'Hak Akses & Role - SCM TaxVault' }
             },
             {
                 path: 'master-data',
                 name: 'master-data',
-                component: () => import('../views/MasterDataView.vue'),
+                component: MasterDataView,
                 meta: { title: 'Data Master - SCM TaxVault' }
             },
             {

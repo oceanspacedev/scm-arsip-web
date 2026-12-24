@@ -42,9 +42,7 @@
                 class="text-[#66736F] dark:text-slate-400 hover:text-[#17201E] dark:hover:text-slate-100 p-1.5 rounded-md hover:bg-[#F4F6F5] dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 @click="close"
               >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                Tutup
               </button>
             </div>
 
@@ -56,7 +54,7 @@
             <!-- Footer -->
             <div
               v-if="$slots.footer"
-              class="px-6 py-3.5 border-t border-[#DDE4E1] dark:border-slate-800 bg-[#FAFBFA] dark:bg-slate-900/60 flex items-center justify-end gap-2.5 shrink-0"
+              class="px-6 py-3.5 border-t border-[#DDE4E1] dark:border-slate-800 bg-[#FAFBFA] dark:bg-slate-900/60 flex flex-wrap items-center justify-end gap-2.5 shrink-0"
             >
               <slot name="footer" />
             </div>

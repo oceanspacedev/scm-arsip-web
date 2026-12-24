@@ -26,14 +26,11 @@
         />
 
         <div class="flex flex-col items-center justify-center space-y-2">
-          <div class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shadow-2xs">
-            <Upload class="w-5 h-5 stroke-[2]" />
-          </div>
           <div>
             <p class="text-xs font-bold text-slate-800 dark:text-slate-200">
               Tarik berkas ke sini atau <span class="text-slate-900 dark:text-slate-100 underline font-semibold hover:text-black dark:hover:text-white">pilih dari komputer</span>
             </p>
-            <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+            <p class="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
               Mendukung: <strong>PDF, JPG, PNG</strong> (bisa pilih banyak berkas, maks 15 MB)
             </p>
           </div>
@@ -42,7 +39,7 @@
 
       <!-- Selected Files List -->
       <div v-if="selectedFiles.length > 0" class="space-y-2">
-        <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-medium px-1">
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-medium px-1">
           <span>{{ selectedFiles.length }} berkas dipilih:</span>
           <button
             type="button"
@@ -61,10 +58,9 @@
             class="p-2.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 shadow-2xs"
           >
             <div class="flex items-center gap-2 min-w-0">
-              <FileText class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
               <div class="min-w-0">
                 <p class="font-semibold text-slate-800 dark:text-slate-200 truncate text-xs">{{ f.name }}</p>
-                <p class="text-[10px] text-slate-400 dark:text-slate-500 font-mono">{{ formatSize(f.size) }}</p>
+                <p class="text-xs text-slate-400 dark:text-slate-500 font-mono">{{ formatSize(f.size) }}</p>
               </div>
             </div>
             <button
@@ -74,14 +70,14 @@
               title="Batalkan berkas ini"
               @click="removeFile(idx)"
             >
-              <X class="w-3.5 h-3.5" />
+              Batalkan
             </button>
           </div>
         </div>
 
         <!-- Progress Bar when Uploading -->
         <div v-if="isUploading" class="p-3 bg-slate-50 dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700 space-y-1.5">
-          <div class="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300">
+          <div class="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
             <span>Mengunggah berkas...</span>
             <span class="font-mono font-bold">{{ uploadProgress }}%</span>
           </div>
@@ -111,17 +107,8 @@
           :disabled="selectedFiles.length === 0 || isUploading"
           @click="startUpload"
         >
-          <svg
-            v-if="isUploading"
-            class="animate-spin -ml-0.5 mr-1 h-3.5 w-3.5 text-current"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-          >
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-          </svg>
-          <span>Unggah {{ selectedFiles.length > 0 ? `(${selectedFiles.length}) Berkas` : 'Berkas' }}</span>
+          <span v-if="isUploading">Mengunggah...</span>
+          <span v-else>Unggah {{ selectedFiles.length > 0 ? `(${selectedFiles.length}) Berkas` : 'Berkas' }}</span>
         </button>
       </div>
     </template>
@@ -130,7 +117,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue';
-import { Upload, FileText, X } from 'lucide-vue-next';
+
 import Dialog from '../ui/Dialog.vue';
 import Button from '../ui/Button.vue';
 import { useTaxStore } from '../../store/taxStore';

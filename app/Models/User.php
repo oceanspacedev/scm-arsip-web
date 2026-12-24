@@ -61,7 +61,18 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return $this->role === 'Admin SCM' || str_contains(strtolower($this->role ?? ''), 'admin');
+        return $this->role === 'Admin SCM';
+    }
+
+    public function permissionRole(): ?string
+    {
+        return match ($this->role) {
+            'Admin SCM' => 'Admin SCM',
+            'Staff SCM', 'Staf SCM', 'SCM' => 'Staff SCM',
+            'Staff Finance', 'Finance', 'Tim Pajak' => 'Staff Finance',
+            'Staff Gudang', 'Gudang' => 'Staff Gudang',
+            default => null,
+        };
     }
 
     public function isGudang(): bool
