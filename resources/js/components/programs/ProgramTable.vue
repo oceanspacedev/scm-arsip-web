@@ -1,6 +1,6 @@
 <template>
-  <div class="flex w-full min-w-0 flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white dark:border-slate-800 dark:bg-[#111827]">
-    <ProgramToolbar v-model:items-per-page="itemsPerPage" @filter-change="currentPage = 1">
+  <div class="w-full min-w-0">
+    <ProgramToolbar @filter-change="currentPage = 1">
       <template #columns>
         <ProgramColumnPicker :layout="layout"
           @preset="preference = { ...preference, mode: $event }"
@@ -8,8 +8,8 @@
       </template>
     </ProgramToolbar>
     <!-- Desktop Table Container (hidden md:block) -->
-    <div v-if="filteredPrograms.length" class="hidden md:block overflow-x-auto w-full max-w-full" tabindex="0" role="region" aria-label="Tabel program">
-      <table class="data-table program-table" :class="{ 'program-summary': compact }">
+    <div v-if="filteredPrograms.length" class="hidden w-full overflow-x-auto rounded-xl border border-neutral-200 md:block dark:border-slate-700" tabindex="0" role="region" aria-label="Tabel program">
+      <table aria-label="Arsip program" class="data-table program-table" :class="{ 'program-summary': compact }">
         <thead>
           <tr class="whitespace-nowrap">
             <th v-for="column in layout.visible" :key="column.key" scope="col" :class="column.classes">
@@ -33,7 +33,7 @@
             <td v-if="shown.program" class="min-w-[180px] max-w-[280px]">
               <router-link
                 :to="`/programs/${program.id}`"
-                class="block break-words font-normal text-inherit underline-offset-2 hover:underline"
+                class="block whitespace-normal wrap-anywhere font-normal text-inherit underline-offset-2 hover:underline focus-visible:underline"
                 :title="program.program_name"
                 @click.stop
               >
@@ -74,14 +74,14 @@
             </td>
 
             <!-- SUPPLIER -->
-            <td v-if="shown.supplier" class="min-w-[150px] max-w-[220px]">
-              <div class="break-words" :title="program.supplier">
+            <td v-if="shown.supplier" class="min-w-[180px] max-w-[260px] whitespace-normal wrap-anywhere">
+              <div :title="program.supplier">
                 {{ program.supplier }}
               </div>
-              <div v-if="compact" class="table-meta mt-0.5 break-words">
+              <div v-if="compact" class="table-meta mt-0.5" :title="getProgramCompanyName(program)">
                 {{ getProgramCompanyName(program) }}
               </div>
-              <div v-else-if="program.npwp" class="table-meta mt-0.5 truncate tabular-nums">
+              <div v-else-if="program.npwp" class="table-meta mt-0.5 tabular-nums">
                 {{ program.npwp }}
               </div>
             </td>
@@ -204,7 +204,7 @@
                   :aria-label="'Lihat detail ' + program.program_name"
                   @click="goToDetail(program.id)"
                 >
-                  <Eye aria-hidden="true" />
+                  <PhEye aria-hidden="true" />
                 </button>
                 <button
                   v-if="canEditProgram"
@@ -214,7 +214,7 @@
                   :aria-label="'Ubah ' + program.program_name"
                   @click="editingProgram = program"
                 >
-                  <SquarePen aria-hidden="true" />
+                  <PhNotePencil aria-hidden="true" />
                 </button>
                 <button
                   v-if="isAdmin"
@@ -224,7 +224,7 @@
                   :aria-label="'Hapus ' + program.program_name"
                   @click="openDeleteConfirm(program)"
                 >
-                  <Trash2 aria-hidden="true" />
+                  <PhTrash aria-hidden="true" />
                 </button>
               </div>
             </td>
@@ -235,7 +235,7 @@
     </div>
 
     <!-- Mobile Cards List (block md:hidden) - NO horizontal scroll required! -->
-    <div class="program-cards block px-4 md:hidden divide-y divide-slate-100 dark:divide-slate-800/60">
+    <div v-if="filteredPrograms.length" class="program-cards block text-sm leading-5 tracking-[-0.01em] wrap-anywhere rounded-xl border border-neutral-200 px-4 md:hidden dark:border-slate-800 dark:bg-[#111827] divide-y divide-slate-100 dark:divide-slate-800/60">
       <div
         v-for="program in paginatedPrograms"
         :key="program.id"
@@ -247,18 +247,18 @@
           <div class="min-w-36 flex-1">
             <router-link
               :to="`/programs/${program.id}`"
-              class="font-normal text-slate-900 dark:text-slate-100 hover:underline text-sm leading-snug block break-words"
+              class="block font-normal text-slate-900 hover:underline dark:text-slate-100"
               @click.stop
             >
               {{ program.program_name }}
             </router-link>
-            <div class="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            <div class="mt-1 text-xs text-slate-500 dark:text-slate-400">
               <div>
                 <span class="tabular-nums">{{ formatDate(program.program_date) }}</span>
                 <span class="text-slate-300 dark:text-slate-600 mx-1">·</span>
                 <span>{{ program.category }}</span>
               </div>
-              <div class="truncate">{{ getProgramCompanyName(program) }}</div>
+              <div class="wrap-anywhere">{{ getProgramCompanyName(program) }}</div>
             </div>
           </div>
 
@@ -266,37 +266,37 @@
         </div>
 
         <!-- Supplier & Financial Box (Clean compact card) -->
-        <div v-if="canViewMasterColumns || canViewFinanceColumns" class="rounded-xl p-3 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+        <div v-if="canViewMasterColumns || canViewFinanceColumns" class="rounded-xl p-3 border border-slate-200 dark:border-slate-800 space-y-2">
           <!-- Supplier -->
-          <div v-if="canViewMasterColumns" class="flex items-center justify-between gap-2">
-            <span class="text-slate-500 dark:text-slate-400 text-xs shrink-0">Supplier:</span>
+          <div v-if="canViewMasterColumns" class="flex items-start justify-between gap-2">
+            <span class="text-slate-500 dark:text-slate-400 shrink-0">Supplier:</span>
             <div class="text-right min-w-0">
-              <span class="font-semibold text-slate-800 dark:text-slate-200 block truncate max-w-[210px]">{{ program.supplier }}</span>
-              <span class="text-xs text-slate-400 dark:text-slate-500 block tabular-nums">{{ program.npwp || '-' }}</span>
+              <span class="block whitespace-normal wrap-anywhere text-slate-900 dark:text-slate-100">{{ program.supplier }}</span>
+              <span class="text-xs text-slate-500 dark:text-slate-400 block tabular-nums">{{ program.npwp || '-' }}</span>
             </div>
           </div>
 
           <!-- No. PO/SJ & Company -->
-          <div v-if="canViewMasterColumns" class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60 dark:border-slate-800 text-xs">
+          <div v-if="canViewMasterColumns" class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60 dark:border-slate-800">
             <div>
               <span class="text-slate-500 dark:text-slate-400 block">No. PO/SJ:</span>
               <span class="font-medium text-slate-700 dark:text-slate-300 block tabular-nums">{{ getProgramPoSjNumber(program) }}</span>
             </div>
             <div class="text-right">
               <span class="text-slate-500 dark:text-slate-400 block">Company:</span>
-              <span class="font-semibold text-slate-700 dark:text-slate-300 block truncate max-w-[160px]">{{ getProgramCompanyName(program) }}</span>
+              <span class="font-medium text-slate-700 dark:text-slate-300 block wrap-anywhere max-w-[160px]">{{ getProgramCompanyName(program) }}</span>
             </div>
           </div>
 
           <!-- No. Invoice & Total Payment -->
           <div v-if="canViewFinanceColumns" class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60 dark:border-slate-800">
             <div>
-              <span class="text-slate-500 dark:text-slate-400 text-xs block">No. Invoice</span>
-              <span class="text-xs font-medium text-slate-700 dark:text-slate-300 block tabular-nums">{{ program.invoice_number || '-' }}</span>
+              <span class="text-slate-500 dark:text-slate-400 block">No. Invoice</span>
+              <span class="font-medium text-slate-700 dark:text-slate-300 block tabular-nums">{{ program.invoice_number || '-' }}</span>
             </div>
             <div class="text-right">
               <div class="flex flex-wrap items-center justify-end gap-1.5 mb-0.5">
-                <span class="text-slate-500 dark:text-slate-400 text-xs block">Total Payment</span>
+                <span class="text-slate-500 dark:text-slate-400 block">Total Payment</span>
                 <PaymentStatusBadge
                   :status="program.payment_status"
                   :options="editPaymentStatusOptions"
@@ -304,14 +304,14 @@
                   @change="handleSelectPaymentStatus(program.id, $event)"
                 />
               </div>
-              <span class="font-semibold text-xs sm:text-sm block text-slate-900 dark:text-slate-100 tabular-nums">
+              <span class="font-semibold block text-slate-900 dark:text-slate-100 tabular-nums">
                 {{ formatRupiah(program.total_invoice) }}
               </span>
             </div>
           </div>
 
           <!-- Tax Invoice Date & No. FP -->
-          <div v-if="canViewFinanceColumns" class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60 dark:border-slate-800 text-xs">
+          <div v-if="canViewFinanceColumns" class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60 dark:border-slate-800">
             <div>
               <span class="text-slate-500 dark:text-slate-400 block">Tax Invoice Date:</span>
               <span class="font-medium text-slate-700 dark:text-slate-300 block">
@@ -325,13 +325,13 @@
           </div>
 
           <!-- DPP & PPN Breakdown -->
-          <div v-if="canViewFinanceColumns" class="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-200/60 dark:border-slate-800 text-xs">
+          <div v-if="canViewFinanceColumns" class="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-200/60 dark:border-slate-800">
             <div>
-              <span class="text-slate-400 dark:text-slate-500 text-xs">DPP:</span>
+              <span class="text-slate-400 dark:text-slate-500">DPP:</span>
               <span class="text-slate-700 dark:text-slate-300 ml-1 tabular-nums">{{ formatRupiah(program.dpp) }}</span>
             </div>
             <div class="text-right">
-              <span class="text-slate-400 dark:text-slate-500 text-xs">PPN:</span>
+              <span class="text-slate-400 dark:text-slate-500">PPN:</span>
               <span class="text-slate-700 dark:text-slate-300 font-medium ml-1 tabular-nums">{{ formatRupiah(program.ppn) }}</span>
             </div>
           </div>
@@ -341,11 +341,11 @@
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1" @click.stop>
           <!-- Dokumen Lampiran Interactive Pills -->
           <div class="flex items-center gap-1.5">
-            <span class="text-xs text-slate-500 dark:text-slate-400">Dok</span>
+            <span class="text-slate-500 dark:text-slate-400">Dok</span>
             <!-- INVOICE -->
             <button
               type="button"
-              class="px-2 py-1 rounded-md text-xs font-medium transition-all select-none active:scale-95"
+              class="px-2 py-1 rounded-md font-medium transition-all select-none active:scale-95"
               :class="[
                 hasDoc(program, 'invoice')
                   ? 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer'
@@ -362,7 +362,7 @@
             <!-- FAKTUR PAJAK -->
             <button
               type="button"
-              class="px-2 py-1 rounded-md text-xs font-medium transition-all select-none active:scale-95"
+              class="px-2 py-1 rounded-md font-medium transition-all select-none active:scale-95"
               :class="[
                 hasDoc(program, 'faktur_pajak')
                   ? 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer'
@@ -379,7 +379,7 @@
             <!-- Memo / DO -->
             <button
               type="button"
-              class="px-2 py-1 rounded-md text-xs font-medium transition-all select-none active:scale-95"
+              class="px-2 py-1 rounded-md font-medium transition-all select-none active:scale-95"
               :class="[
                 hasDoc(program, 'mou')
                   ? 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer'
@@ -398,7 +398,7 @@
           <div class="flex items-center gap-1.5">
             <button
               type="button"
-              class="h-8 px-2.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-medium text-xs transition-colors flex items-center gap-1 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer"
+              class="h-8 px-2.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-medium transition-colors flex items-center gap-1 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer"
               @click="goToDetail(program.id)"
               title="Lihat Detail"
             >
@@ -407,7 +407,7 @@
             <button
               v-if="canEditProgram"
               type="button"
-              class="h-8 px-2.5 text-xs rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer flex items-center justify-center"
+              class="h-8 px-2.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer flex items-center justify-center"
               title="Edit Data Program"
               @click="editingProgram = program"
             >
@@ -416,7 +416,7 @@
             <button
               v-if="isAdmin"
               type="button"
-              class="h-8 px-2.5 text-xs rounded-lg text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer flex items-center justify-center"
+              class="h-8 px-2.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer flex items-center justify-center"
               title="Hapus Program"
               @click="openDeleteConfirm(program)"
             >
@@ -429,108 +429,47 @@
     </div>
 
     <div v-if="!filteredPrograms.length" class="py-12 px-4 text-center">
-      <SearchX aria-hidden="true" class="mx-auto mb-2 size-6 stroke-[1.5] text-neutral-500 dark:text-slate-400" />
+      <PhMagnifyingGlassMinus aria-hidden="true" class="mx-auto mb-2 size-6 text-neutral-500 dark:text-slate-400" />
       <p class="text-sm font-medium">Tidak ada program ditemukan</p>
-      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Sesuaikan filter atau pencarian.</p>
+      <p class="text-slate-500 dark:text-slate-400 mt-1">Sesuaikan filter atau pencarian.</p>
     </div>
 
-    <!-- Table Footer / Summary & Pagination -->
-    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 px-4 py-3 text-xs text-neutral-600 dark:border-slate-800 dark:text-slate-400">
-      <div class="flex flex-wrap items-center justify-between gap-2 w-full sm:w-auto">
-        <span v-if="filteredPrograms.length > 0">
-          Menampilkan <strong class="text-slate-800 dark:text-slate-200 font-semibold">{{ startIndex + 1 }} - {{ endIndex }}</strong> dari <strong class="text-slate-800 dark:text-slate-200 font-semibold">{{ filteredPrograms.length }}</strong> data
-        </span>
-        <span v-else>
-          Menampilkan <strong class="text-slate-800 dark:text-slate-200 font-semibold">0</strong> data
-        </span>
-
-        <label class="inline-flex items-center gap-2 sm:hidden">
-          Baris
-          <select v-model.number="itemsPerPage" class="data-control" aria-label="Baris per halaman">
-            <option v-for="size in [10, 15, 25, 50, 100]" :key="size" :value="size">{{ size }}</option>
-          </select>
-        </label>
+    <footer class="mt-3 text-xs flex flex-wrap items-center justify-between gap-x-4 gap-y-2 tabular-nums text-neutral-600 dark:text-slate-400">
+      <span aria-live="polite">
+        Menampilkan {{ filteredPrograms.length ? startIndex + 1 + '–' + endIndex : 0 }} dari {{ filteredPrograms.length }}
+      </span>
+      <div v-if="canViewFinanceColumns" class="order-last flex flex-wrap gap-x-4 gap-y-1 2xl:order-none">
+        <span>Total invoice {{ formatRupiah(totals.invoice) }}</span>
+        <span>DPP {{ formatRupiah(totals.dpp) }}</span>
+        <span>PPN {{ formatRupiah(totals.ppn) }}</span>
       </div>
-
-      <!-- Pagination Controls (Sebelumnya / Next) -->
-      <div v-if="totalPages > 1" class="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-2 max-w-full">
-        <button
-          type="button"
-          :disabled="currentPage === 1"
-          @click="currentPage--"
-          class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer flex items-center gap-1"
-        >
-          <span>Sebelumnya</span>
-        </button>
-
-        <!-- Page indicators: Mobile shows 'X / Y', Desktop shows page numbers -->
-        <div class="sm:hidden text-xs font-medium whitespace-nowrap text-slate-700 dark:text-slate-300">
-          {{ currentPage }} / {{ totalPages }}
-        </div>
-
-        <div class="hidden sm:flex items-center gap-1 flex-wrap">
-          <button
-            v-for="page in totalPages"
-            :key="page"
-            type="button"
-            :aria-current="currentPage === page ? 'page' : undefined"
-            @click="currentPage = page"
-            :class="[
-              'w-7 h-7 rounded-lg text-xs font-medium flex items-center justify-center transition-colors cursor-pointer',
-              currentPage === page
-                ? 'bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium'
-                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-            ]"
-          >
-            {{ page }}
+      <div class="flex max-w-full items-center gap-2">
+        <KumoSelect v-model="itemsPerPage" label="Baris per halaman" :options="pageSizes" class="h-8 shrink-0 rounded-md px-2 text-ui" />
+        <nav v-if="totalPages > 1" aria-label="Halaman program" class="flex min-w-0 items-center gap-1">
+          <button type="button" class="page-button" aria-label="Sebelumnya" :disabled="currentPage === 1" @click="currentPage--">
+            <PhCaretLeft aria-hidden="true" class="size-4" />
           </button>
-        </div>
-
-        <button
-          type="button"
-          :disabled="currentPage >= totalPages"
-          @click="currentPage++"
-          class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer flex items-center gap-1"
-        >
-          <span>Selanjutnya</span>
-        </button>
+          <span class="whitespace-nowrap sm:hidden">{{ currentPage }} / {{ totalPages }}</span>
+          <div class="hidden max-w-56 items-center gap-1 overflow-x-auto sm:flex">
+            <button v-for="page in totalPages" :key="page" type="button"
+              :aria-current="currentPage === page ? 'page' : undefined"
+              class="size-8 shrink-0 cursor-pointer rounded-md hover:bg-neutral-100 aria-[current=page]:bg-neutral-100 aria-[current=page]:text-neutral-950 dark:hover:bg-slate-800 dark:aria-[current=page]:bg-slate-700 dark:aria-[current=page]:text-white"
+              @click="currentPage = page">{{ page }}</button>
+          </div>
+          <button type="button" class="page-button" aria-label="Selanjutnya" :disabled="currentPage >= totalPages" @click="currentPage++">
+            <PhCaretRight aria-hidden="true" class="size-4" />
+          </button>
+        </nav>
       </div>
-
-    </div>
+    </footer>
 
     <ProgramFormDialog :open="!!editingProgram" :program="editingProgram" @update:open="editingProgram = null" />
 
     <!-- Delete Confirmation Modal -->
-    <Teleport to="body">
-      <div
-        v-if="programToDelete"
-        class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 dark:bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-150"
-        @click.self="programToDelete = null"
-      >
-        <div class="bg-white dark:bg-[#111827] rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 max-w-sm w-full p-5 text-center">
-          <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-1">Hapus Program?</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-5">
-            Apakah Anda yakin ingin menghapus <strong class="text-slate-800 dark:text-slate-200">{{ programToDelete.program_name }}</strong>? Data yang dihapus tidak dapat dipulihkan.
-          </p>
-          <div class="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              class="w-full py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-xs hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              @click="programToDelete = null"
-            >
-              Batal
-            </button>
-            <button
-              type="button"
-              class="w-full py-2 rounded-lg text-xs transition-colors cursor-pointer bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-medium"
-              @click="executeDelete"
-            >
-              Ya, Hapus
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
+    <ConfirmDialog v-if="programToDelete" title="Hapus program?" close-on-backdrop
+      @cancel="programToDelete = null" @confirm="executeDelete">
+      Program <strong>{{ programToDelete.program_name }}</strong> akan dihapus. Data yang dihapus tidak dapat dipulihkan.
+    </ConfirmDialog>
 
     <!-- Document Preview Sheet -->
     <DocumentPreviewSheet
@@ -550,10 +489,12 @@
 </template>
 
 <script setup>
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
+import KumoSelect from '@/components/ui/KumoSelect.vue';
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useStorage } from '@vueuse/core';
-import { Eye, SearchX, SquarePen, Trash2 } from '@lucide/vue';
+import { PhCaretLeft, PhCaretRight, PhEye, PhMagnifyingGlassMinus, PhNotePencil, PhTrash } from '@phosphor-icons/vue';
 import ProgramToolbar from './ProgramToolbar.vue';
 import ProgramColumnPicker from './ProgramColumnPicker.vue';
 import { programColumns } from '../../utils/programColumns';
@@ -606,7 +547,15 @@ const layout = computed(() => programColumns({
 const compact = computed(() => layout.value.mode === 'compact');
 const shown = computed(() => Object.fromEntries(layout.value.visible.map(column => [column.key, true])));
 
+const totals = computed(() => filteredPrograms.value.reduce((sum, program) => {
+  sum.invoice += Number(program.total_invoice) || 0;
+  sum.dpp += Number(program.dpp) || 0;
+  sum.ppn += Number(program.ppn) || 0;
+  return sum;
+}, { invoice: 0, dpp: 0, ppn: 0 }));
+
 // Pagination
+const pageSizes = [10, 15, 25, 50, 100].map(value => ({ value, label: value + ' baris' }));
 const itemsPerPage = ref(15);
 const currentPage = ref(1);
 

@@ -243,14 +243,14 @@ const state = reactive({
     isMobileSidebarOpen: false,
     activeOtp: null,
     searchQuery: '',
-    selectedCategory: 'Semua Kategori',
-    selectedBrand: 'all',
-    selectedStatus: 'all',
-    selectedPaymentStatus: 'all',
-    selectedSupplier: 'all',
-    selectedMonth: 'all',
-    selectedProgramYear: 'all',
-    selectedCompany: 'all',
+    selectedCategory: [],
+    selectedBrand: [],
+    selectedStatus: [],
+    selectedPaymentStatus: [],
+    selectedSupplier: [],
+    selectedMonth: [],
+    selectedProgramYear: [],
+    selectedCompany: [],
     sortBy: 'date-desc',
     activeNotification: null,
     isImportModalOpen: false,
@@ -726,15 +726,49 @@ export const useTaxStore = () => {
         return Array.from(set).sort();
     });
 
+    function normalizeFilterSelection(raw, ignored = ['all']) {
+        const list = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+        return list.map(v => String(v)).filter(v => v && !ignored.includes(v));
+    }
+
+    function matchesStatusFilter(p, status) {
+        const comp = getCompleteness(p);
+        const docTypes = (p.documents || []).map(d => d.document_type);
+
+        if (status === 'lengkap' || status === 'Dokumen Lengkap') {
+            return comp.count === 3;
+        }
+        if (status === 'terverifikasi' || status === 'Terverifikasi Pajak') {
+            return docTypes.includes('faktur_pajak');
+        }
+        if (status === 'kurang_faktur' || status === 'Kurang Faktur Pajak') {
+            return !docTypes.includes('faktur_pajak');
+        }
+        if (status === 'kurang_mou' || status === 'Kurang Memo/MOU' || status === 'Kurang Memo/DO') {
+            return !docTypes.includes('mou');
+        }
+        if (status === 'kurang_invoice' || status === 'Kurang Invoice') {
+            return !docTypes.includes('invoice');
+        }
+        if (status === 'belum_ada' || status === 'Belum Ada Dokumen' || status === 'belum') {
+            return comp.count === 0;
+        }
+        if (status === 'sebagian') {
+            return comp.count > 0 && comp.count < 3;
+        }
+        return true;
+    }
+
     const filteredPrograms = computed(() => {
         const query = (state.searchQuery || '').toLowerCase().trim();
-        const category = state.selectedCategory;
-        const brand = state.selectedBrand;
-        const status = state.selectedStatus;
-        const supplier = state.selectedSupplier;
-        const month = state.selectedMonth;
-        const year = state.selectedProgramYear;
-        const company = state.selectedCompany;
+        const categories = normalizeFilterSelection(state.selectedCategory, ['all', 'Semua Kategori']);
+        const brands = normalizeFilterSelection(state.selectedBrand, ['all', 'Semua Brand']);
+        const statuses = normalizeFilterSelection(state.selectedStatus);
+        const suppliers = normalizeFilterSelection(state.selectedSupplier, ['all', 'Semua Supplier']);
+        const months = normalizeFilterSelection(state.selectedMonth);
+        const years = normalizeFilterSelection(state.selectedProgramYear);
+        const companies = normalizeFilterSelection(state.selectedCompany, ['all', 'Semua Company']);
+        const payStatuses = normalizeFilterSelection(state.selectedPaymentStatus);
 
         return state.programs.filter(p => {
             // Search filter
@@ -754,72 +788,52 @@ export const useTaxStore = () => {
                 }
             }
 
-            if (year !== 'all' && getProgramYear(p.program_date || p.due_date) !== year) {
+            if (years.length > 0 && !years.includes(String(getProgramYear(p.program_date || p.due_date)))) {
                 return false;
             }
 
             // Month filter
-            if (month && month !== 'all') {
-                const pMonth = getProgramMonthNumber(p.program_date || p.due_date);
-                if (String(pMonth) !== String(month)) {
+            if (months.length > 0) {
+                const pMonth = String(getProgramMonthNumber(p.program_date || p.due_date));
+                if (!months.includes(pMonth)) {
                     return false;
                 }
             }
 
             // Category filter
-            if (category && category !== 'Semua Kategori' && p.category !== category) {
+            if (categories.length > 0 && !categories.includes(p.category)) {
                 return false;
             }
 
             // Brand filter
-            if (brand && brand !== 'all' && brand !== 'Semua Brand') {
+            if (brands.length > 0) {
                 const pBrand = p.brand || getProgramBrand(p);
-                if (pBrand !== brand) {
+                if (!brands.includes(pBrand)) {
                     return false;
                 }
             }
 
             // Company filter
-            if (company && company !== 'all' && company !== 'Semua Company') {
+            if (companies.length > 0) {
                 const compName = getProgramCompanyName(p);
-                if (compName !== company) {
+                if (!companies.includes(compName)) {
                     return false;
                 }
             }
 
             // Supplier filter
-            if (supplier && supplier !== 'all' && p.supplier !== supplier) {
+            if (suppliers.length > 0 && !suppliers.includes(p.supplier)) {
                 return false;
             }
 
-            // Status filter
-            if (status && status !== 'all') {
-                const comp = getCompleteness(p);
-                const docTypes = (p.documents || []).map(d => d.document_type);
-
-                if (status === 'lengkap' || status === 'Dokumen Lengkap') {
-                    if (comp.count !== 3) return false;
-                } else if (status === 'terverifikasi' || status === 'Terverifikasi Pajak') {
-                    if (!docTypes.includes('faktur_pajak')) return false;
-                } else if (status === 'kurang_faktur' || status === 'Kurang Faktur Pajak') {
-                    if (docTypes.includes('faktur_pajak')) return false;
-                } else if (status === 'kurang_mou' || status === 'Kurang Memo/MOU' || status === 'Kurang Memo/DO') {
-                    if (docTypes.includes('mou')) return false;
-                } else if (status === 'kurang_invoice' || status === 'Kurang Invoice') {
-                    if (docTypes.includes('invoice')) return false;
-                } else if (status === 'belum_ada' || status === 'Belum Ada Dokumen' || status === 'belum') {
-                    if (comp.count !== 0) return false;
-                } else if (status === 'sebagian') {
-                    if (comp.count === 0 || comp.count === 3) return false;
-                }
+            // Status filter (cocok jika memenuhi salah satu status yang dipilih)
+            if (statuses.length > 0 && !statuses.some(s => matchesStatusFilter(p, s))) {
+                return false;
             }
 
             // Payment status filter
-            const payStatus = state.selectedPaymentStatus;
-            if (payStatus && payStatus !== 'all') {
-                if (paymentStatus(p.payment_status).value !== payStatus) {
-                    return false;
-                }
+            if (payStatuses.length > 0 && !payStatuses.includes(paymentStatus(p.payment_status).value)) {
+                return false;
             }
 
             return true;

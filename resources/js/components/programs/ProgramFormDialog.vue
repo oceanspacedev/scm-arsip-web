@@ -17,7 +17,7 @@
             <span>2</span> Invoice &amp; pajak
           </li>
         </ol>
-        <p class="hidden text-slate-500 sm:block dark:text-slate-400"><b>*</b> Wajib diisi</p>
+        <p class="hidden text-neutral-600 sm:block dark:text-slate-400"><b>*</b> Wajib diisi</p>
       </div>
 
       <fieldset v-if="step === 1" class="space-y-5" aria-label="Data program">
@@ -29,10 +29,7 @@
           <div>
             <label>
               <span>Kategori program <b>*</b></span>
-              <select v-model="form.category" required>
-                <option v-for="cat in masterCategories" :key="cat">{{ cat }}</option>
-                <option value="__custom__">Kategori lain…</option>
-              </select>
+              <KumoSelect v-model="form.category" label="Kategori program" :options="categoryOptions" required />
             </label>
             <input v-if="form.category === '__custom__'" v-model="customCategory" required pattern=".*\S.*"
               aria-label="Kategori baru" placeholder="Ketik kategori baru" class="mt-2" />
@@ -40,10 +37,7 @@
           <div>
             <label>
               <span>Nama perusahaan</span>
-              <select v-model="form.company_name">
-                <option v-for="company in masterCompanies" :key="company">{{ company }}</option>
-                <option value="__custom__">Perusahaan lain…</option>
-              </select>
+              <KumoSelect v-model="form.company_name" label="Nama perusahaan" :options="companyOptions" />
             </label>
             <input v-if="form.company_name === '__custom__'" v-model="customCompany" required pattern=".*\S.*"
               aria-label="Perusahaan baru" placeholder="Ketik nama perusahaan" class="mt-2" />
@@ -51,10 +45,7 @@
           <div>
             <label>
               <span>Brand</span>
-              <select v-model="form.brand">
-                <option v-for="brand in masterBrands" :key="brand">{{ brand }}</option>
-                <option value="__custom__">Brand lain…</option>
-              </select>
+              <KumoSelect v-model="form.brand" label="Brand" :options="brandOptions" />
             </label>
             <input v-if="form.brand === '__custom__'" v-model="customBrand" required pattern=".*\S.*"
               aria-label="Brand baru" placeholder="Ketik nama brand" class="mt-2" />
@@ -62,11 +53,8 @@
           <div>
             <label>
               <span>Nama supplier <b v-if="supplierRequired">*</b></span>
-              <select v-model="form.supplier" :required="supplierRequired" @change="onSupplierChange">
-                <option value="" disabled>Pilih supplier</option>
-                <option v-for="s in masterSuppliers" :key="s.name" :value="s.name">{{ s.name }}</option>
-                <option value="__custom__">Supplier lain…</option>
-              </select>
+              <KumoSelect v-model="form.supplier" label="Nama supplier" placeholder="Pilih supplier"
+                :options="supplierOptions" :required="supplierRequired" @change="onSupplierChange" />
             </label>
             <input v-if="form.supplier === '__custom__'" v-model="customSupplier" required pattern=".*\S.*"
               aria-label="Supplier baru" placeholder="Ketik nama supplier" class="mt-2" />
@@ -77,17 +65,13 @@
           </label>
         </div>
 
-        <section class="border-t border-slate-200 pt-4 dark:border-slate-700">
-          <h4 class="mb-3 text-sm font-semibold">{{ editing ? 'Pengiriman' : 'Pengiriman dan periode' }} <span class="ml-1 text-xs font-normal text-slate-500 dark:text-slate-400">Opsional</span></h4>
+        <section class="border-t border-neutral-200 pt-4 dark:border-slate-700">
+          <h4 class="mb-3 text-sm font-semibold">{{ editing ? 'Pengiriman' : 'Pengiriman dan periode' }} <span class="ml-1 text-xs font-normal text-neutral-600 dark:text-slate-400">Opsional</span></h4>
           <div :class="['fields', { 'delivery-fields': !editing }]">
             <div :class="{ 'sm:col-span-2 md:col-span-1': !editing }">
               <label>
                 <span>Kode gudang</span>
-                <select v-model="form.kode_gudang">
-                  <option value="">Pilih gudang</option>
-                  <option v-for="w in masterWarehouses" :key="w.code" :value="w.code">{{ w.code }}{{ w.name ? ' – ' + w.name : '' }}</option>
-                  <option value="__custom__">Gudang lain…</option>
-                </select>
+                <KumoSelect v-model="form.kode_gudang" label="Kode gudang" :options="warehouseOptions" />
               </label>
               <input v-if="form.kode_gudang === '__custom__'" v-model="customWarehouse" class="mt-2"
                 aria-label="Kode gudang baru" placeholder="Contoh: GDG-JKT-03" />
@@ -116,7 +100,7 @@
 
       <fieldset v-else class="space-y-5" aria-label="Invoice dan pajak" :disabled="saving">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-sm font-medium">Status Payment</span>
+          <span class="text-ui font-medium">Status Payment</span>
           <PaymentStatusBadge :status="form.payment_status" :options="paymentOptions" editable
             @change="form.payment_status = $event" />
         </div>
@@ -139,18 +123,11 @@
           </label>
           <label>
             <span>Tarif PPN <b>*</b></span>
-            <select v-model="form.ppn_rate" required @change="recalculatePpn">
-              <option v-if="editing" value="manual">Nominal manual</option>
-              <option value="0.11">11% (Standar)</option>
-              <option value="0.12">12%</option>
-              <option value="0">0% (Non-PPN)</option>
-            </select>
+            <KumoSelect v-model="form.ppn_rate" label="Tarif PPN" required :options="ppnOptions" @change="recalculatePpn" />
           </label>
           <label>
             <span>Jenis PPh</span>
-            <select v-model="form.pph_type" @change="recalculatePph">
-              <option v-for="opt in PPH_OPTIONS" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-            </select>
+            <KumoSelect v-model="form.pph_type" label="Jenis PPh" :options="PPH_OPTIONS" @change="recalculatePph" />
           </label>
         </div>
 
@@ -165,7 +142,7 @@
           </label>
         </div>
 
-        <dl class="grid gap-2 rounded-lg bg-slate-50 p-4 text-xs sm:grid-cols-2 sm:gap-4 md:grid-cols-4 dark:bg-slate-800" aria-label="Ringkasan invoice" aria-live="polite">
+        <dl class="grid gap-2 rounded-lg bg-neutral-50 p-4 text-ui sm:grid-cols-2 sm:gap-4 md:grid-cols-4 dark:bg-slate-800" aria-label="Ringkasan invoice" aria-live="polite">
           <div><dt>DPP</dt><dd>{{ formatRupiah(form.dpp || 0) }}</dd></div>
           <div><dt>PPN <span v-if="form.ppn_rate !== 'manual'">({{ Math.round(form.ppn_rate * 100) }}%)</span></dt><dd>{{ formatRupiah(calculatedPpn) }}</dd></div>
           <div><dt>PPh</dt><dd>{{ formatRupiah(calculatedPph) }}</dd></div>
@@ -186,7 +163,7 @@
             <textarea v-model="form.tax_notes" rows="2" placeholder="Tambahkan catatan jika diperlukan"></textarea>
           </label>
         </div>
-        <label class="flex w-fit cursor-pointer items-center gap-2 text-sm">
+        <label class="flex w-fit cursor-pointer items-center gap-2 text-ui font-medium">
           <input v-model="form.is_verified" type="checkbox" class="size-4 accent-blue-600" />
           Sudah diverifikasi tim pajak
         </label>
@@ -194,7 +171,7 @@
     </form>
 
     <template #footer>
-      <button type="button" :disabled="saving" class="h-9 cursor-pointer rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700"
+      <button type="button" :disabled="saving" class="h-9 cursor-pointer rounded-lg border border-neutral-200 bg-white px-4 text-sm font-medium hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700"
         @click="hasBack ? changeStep(1) : close()">
         {{ hasBack ? 'Kembali' : 'Batal' }}
       </button>
@@ -206,6 +183,7 @@
 </template>
 
 <script setup>
+import KumoSelect from '@/components/ui/KumoSelect.vue';
 import { ref, reactive, computed, watch, nextTick, useId } from 'vue';
 import PaymentStatusBadge from './PaymentStatusBadge.vue';
 import { paymentStatusOptions } from '../../utils/paymentStatus';
@@ -244,6 +222,24 @@ const masterCompanies = computed(() => withCurrent(store.masterCompanies.value, 
 const masterWarehouses = computed(() => withCurrent(store.masterWarehouses.value, props.program?.kode_gudang, 'code'));
 const masterSuppliers = computed(() => withCurrent(store.masterSuppliers.value, props.program?.supplier, 'name'));
 const paymentOptions = computed(() => paymentStatusOptions(store.masterPaymentStatuses.value, form.payment_status));
+
+function withCustom(options, label) {
+  return [...options, { value: '__custom__', label }];
+}
+const categoryOptions = computed(() => withCustom(masterCategories.value, 'Kategori lain…'));
+const companyOptions = computed(() => withCustom(masterCompanies.value, 'Perusahaan lain…'));
+const brandOptions = computed(() => withCustom(masterBrands.value, 'Brand lain…'));
+const supplierOptions = computed(() => withCustom(masterSuppliers.value.map(s => s.name), 'Supplier lain…'));
+const warehouseOptions = computed(() => withCustom([
+  { value: '', label: 'Pilih gudang' },
+  ...masterWarehouses.value.map(w => ({ value: w.code, label: w.name ? w.code + ' – ' + w.name : w.code })),
+], 'Gudang lain…'));
+const ppnOptions = computed(() => [
+  ...(editing.value ? [{ value: 'manual', label: 'Nominal manual' }] : []),
+  { value: '0.11', label: '11% (Standar)' },
+  { value: '0.12', label: '12%' },
+  { value: '0', label: '0% (Non-PPN)' },
+]);
 
 const customCategory = ref('');
 const customBrand = ref('');
@@ -535,7 +531,7 @@ async function handleSubmit() {
   @apply text-slate-800 dark:text-slate-100;
 }
 li {
-  @apply flex items-center gap-1.5 font-medium text-slate-500 dark:text-slate-400;
+  @apply flex items-center gap-1.5 font-medium text-neutral-600 dark:text-slate-400;
 }
 li span {
   @apply grid size-6 shrink-0 place-items-center rounded-full bg-slate-100 dark:bg-slate-800;
@@ -559,16 +555,16 @@ b {
   @apply md:grid-cols-[1.4fr_1fr_1fr];
 }
 .fields label {
-  @apply grid min-w-0 gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-200;
+  @apply grid min-w-0 gap-1.5 text-ui font-medium text-slate-700 dark:text-slate-200;
 }
-.fields :is(input, select, textarea) {
-  @apply min-w-0 w-full rounded-lg border border-slate-300 bg-white px-3 text-base font-normal text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:outline-none sm:text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:scheme-dark;
+.fields :is(input, textarea) {
+  @apply min-w-0 w-full rounded-lg border border-neutral-200 bg-white px-3 text-base font-normal text-neutral-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:outline-none sm:text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:scheme-dark;
 }
-.fields :is(input, select) {
+.fields :is(input, .dropdown-trigger) {
   @apply h-11 sm:h-10;
 }
-.fields select {
-  @apply cursor-pointer truncate;
+.fields .dropdown-trigger {
+  @apply w-full;
 }
 textarea {
   @apply resize-y py-2;

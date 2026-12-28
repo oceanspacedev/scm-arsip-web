@@ -2,15 +2,19 @@
   <Dialog
     :open="open"
     :title="modalTitle"
-    description="Pilih satu atau beberapa berkas untuk diunggah ke kategori ini."
+    description="Pilih satu atau beberapa berkas untuk ditambahkan."
     maxWidth="max-w-md"
     @update:open="$emit('update:open', $event)"
   >
-    <div class="space-y-4 text-xs font-sans">
+    <template #icon><PhCloudArrowUp class="size-5 shrink-0" aria-hidden="true" /></template>
+    <div class="space-y-4 text-xs">
       <!-- Drag & Drop Area -->
       <div
-        class="border-2 border-dashed rounded-xl p-5 text-center transition-colors cursor-pointer"
-        :class="isDragging ? 'border-slate-500 bg-slate-100/70 dark:bg-slate-800/70' : 'border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 bg-slate-50/50 dark:bg-slate-900/40 hover:bg-slate-100/40 dark:hover:bg-slate-800/40'"
+        role="button" tabindex="0" aria-label="Pilih berkas dari komputer"
+        class="cursor-pointer rounded-lg border border-dashed px-4 py-7 text-center transition-colors focus-visible:outline-2 focus-visible:outline-blue-500"
+        @keydown.enter.prevent="$refs.fileInput.click()"
+        @keydown.space.prevent="$refs.fileInput.click()"
+        :class="isDragging ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/50' : 'border-neutral-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 bg-neutral-50/50 dark:bg-slate-900/40 hover:bg-slate-100/40 dark:hover:bg-slate-800/40'"
         @dragover.prevent="isDragging = true"
         @dragleave.prevent="isDragging = false"
         @drop.prevent="handleFileDrop"
@@ -26,28 +30,27 @@
         />
 
         <div class="flex flex-col items-center justify-center space-y-2">
+          <span class="grid size-10 place-items-center rounded-lg border border-neutral-200 bg-white shadow-xs dark:border-slate-600 dark:bg-slate-900">
+            <PhFiles class="size-5" aria-hidden="true" />
+          </span>
           <div>
-            <p class="text-xs font-bold text-slate-800 dark:text-slate-200">
-              Tarik berkas ke sini atau <span class="text-slate-900 dark:text-slate-100 underline font-semibold hover:text-black dark:hover:text-white">pilih dari komputer</span>
-            </p>
-            <p class="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-              Mendukung: <strong>PDF, JPG, PNG</strong> (bisa pilih banyak berkas, maks 15 MB)
-            </p>
+            <p class="text-sm font-medium">Tarik berkas ke sini atau <span class="text-blue-600 dark:text-blue-400">pilih berkas</span></p>
+            <p class="mt-1 text-xs text-neutral-600 dark:text-slate-400">PDF, JPG, PNG · Maksimal 15 MB per berkas</p>
           </div>
         </div>
       </div>
 
       <!-- Selected Files List -->
       <div v-if="selectedFiles.length > 0" class="space-y-2">
-        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-medium px-1">
-          <span>{{ selectedFiles.length }} berkas dipilih:</span>
+        <div class="flex items-center justify-between text-xs text-neutral-600 dark:text-slate-400 font-medium px-1">
+          <span>{{ selectedFiles.length }} berkas dipilih</span>
           <button
             type="button"
-            class="text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+            class="inline-flex cursor-pointer items-center gap-1 text-rose-600 hover:underline dark:text-rose-400"
             :disabled="isUploading"
             @click="selectedFiles = []"
           >
-            Hapus Semua
+            <PhTrash class="size-3.5" aria-hidden="true" /> Hapus semua
           </button>
         </div>
 
@@ -55,35 +58,37 @@
           <div
             v-for="(f, idx) in selectedFiles"
             :key="idx"
-            class="p-2.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 shadow-2xs"
+            class="p-2.5 bg-white dark:bg-slate-900 rounded-lg border border-neutral-200 dark:border-slate-700 flex items-center justify-between gap-2 shadow-2xs"
           >
-            <div class="flex items-center gap-2 min-w-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <component :is="f.type?.startsWith('image/') ? PhFileImage : PhFilePdf" aria-hidden="true" class="size-5 shrink-0 text-neutral-500 dark:text-slate-400" />
               <div class="min-w-0">
-                <p class="font-semibold text-slate-800 dark:text-slate-200 truncate text-xs">{{ f.name }}</p>
-                <p class="text-xs text-slate-400 dark:text-slate-500 font-mono">{{ formatSize(f.size) }}</p>
+                <p class="text-ui font-medium wrap-anywhere">{{ f.name }}</p>
+                <p class="text-xs text-neutral-600 dark:text-slate-400">{{ formatSize(f.size) }}</p>
               </div>
             </div>
             <button
               v-if="!isUploading"
               type="button"
-              class="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded transition-colors cursor-pointer"
+              class="kumo-action kumo-ghost kumo-delete size-8 px-0"
+              :aria-label="'Batalkan ' + f.name"
               title="Batalkan berkas ini"
               @click="removeFile(idx)"
             >
-              Batalkan
+              <PhX class="size-4" aria-hidden="true" />
             </button>
           </div>
         </div>
 
         <!-- Progress Bar when Uploading -->
-        <div v-if="isUploading" class="p-3 bg-slate-50 dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700 space-y-1.5">
+        <div v-if="isUploading" class="p-3 bg-neutral-50 dark:bg-slate-900 rounded-lg border border-neutral-200 dark:border-slate-700 space-y-1.5">
           <div class="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
             <span>Mengunggah berkas...</span>
-            <span class="font-mono font-bold">{{ uploadProgress }}%</span>
+            <span class="font-semibold">{{ uploadProgress }}%</span>
           </div>
-          <div class="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
+          <div role="progressbar" aria-label="Progres unggahan" :aria-valuenow="uploadProgress" class="w-full rounded-full bg-slate-200 dark:bg-slate-800 h-1.5 overflow-hidden">
             <div
-              class="bg-slate-900 dark:bg-slate-100 h-1.5 rounded-full transition-all duration-300"
+              class="bg-blue-600 dark:bg-blue-400 h-1.5 rounded-full transition-all duration-300"
               :style="{ width: uploadProgress + '%' }"
             ></div>
           </div>
@@ -93,21 +98,21 @@
 
     <template #footer>
       <div class="flex items-center justify-end gap-2">
-        <Button
-          variant="outline"
-          size="sm"
+        <button type="button" class="kumo-action min-h-9"
           :disabled="isUploading"
           @click="$emit('update:open', false)"
         >
           Batal
-        </Button>
+        </button>
         <button
           type="button"
-          class="h-8 px-3.5 rounded-lg text-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium"
+          class="btn-save min-h-9 py-1.5 text-ui"
           :disabled="selectedFiles.length === 0 || isUploading"
           @click="startUpload"
         >
-          <span v-if="isUploading">Mengunggah...</span>
+          <PhCircleNotch v-if="isUploading" class="size-4 animate-spin" aria-hidden="true" />
+          <PhUploadSimple v-else class="size-4" aria-hidden="true" />
+          <span v-if="isUploading">Mengunggah…</span>
           <span v-else>Unggah {{ selectedFiles.length > 0 ? `(${selectedFiles.length}) Berkas` : 'Berkas' }}</span>
         </button>
       </div>
@@ -116,10 +121,11 @@
 </template>
 
 <script setup>
+import { PhCircleNotch, PhCloudArrowUp, PhFileImage, PhFilePdf, PhFiles, PhTrash, PhUploadSimple, PhX } from '@phosphor-icons/vue';
 import { ref, computed, watch } from 'vue';
 
 import Dialog from '../ui/Dialog.vue';
-import Button from '../ui/Button.vue';
+
 import { useTaxStore } from '../../store/taxStore';
 
 const store = useTaxStore();

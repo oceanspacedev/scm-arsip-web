@@ -1,37 +1,32 @@
 <template>
-  <main class="relative flex min-h-svh flex-col items-center bg-[#f8f8f8] px-4 pt-16 pb-6 text-sm text-slate-800 transition-colors sm:pb-16 dark:bg-[#090d16] dark:text-slate-200">
+  <main class="relative flex min-h-svh flex-col items-center bg-neutral-50 px-4 pt-16 pb-6 text-sm text-slate-800 transition-colors sm:pb-16 dark:bg-[#090d16] dark:text-slate-200">
     <button
       type="button"
-      class="absolute top-4 right-4 h-8 cursor-pointer rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+      class="absolute top-4 right-4 h-10 cursor-pointer rounded-lg border border-neutral-200 bg-white px-3 text-xs text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
       :aria-label="isDark ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'"
       @click="toggleDark()"
     >
-      {{ isDark ? 'Mode terang' : 'Mode gelap' }}
+      <component :is="isDark ? PhSun : PhMoon" class="size-4" aria-hidden="true" />
     </button>
 
-    <Card class="my-auto w-full max-w-[424px] border-slate-200 px-5 py-7 shadow-sm sm:p-8 dark:bg-slate-900">
+    <Card class="my-auto w-full max-w-[424px] border-neutral-200 px-5 py-7 shadow-xs sm:p-8 dark:bg-slate-900">
       <header class="mb-6 text-center">
-        <img :src="'/images/arsip-symbol.svg'" width="48" height="48" alt="Arsip SCM" class="mx-auto mb-4">
-        <h1 class="page-title text-balance text-slate-900 max-sm:text-sm max-sm:tracking-wider dark:text-white">
+        <img src="../../images/scm-mark.svg" alt="" width="48" height="48" class="mx-auto mb-4 size-12" />
+        <h1 class="page-title text-login text-balance text-neutral-900 dark:text-white">
           {{ isOtpStep ? 'Verifikasi WhatsApp' : 'Supply Chain Management' }}
         </h1>
-        <p class="text-balance text-slate-500 dark:text-slate-300">
+        <p class="text-balance text-neutral-600 dark:text-slate-300">
           <template v-if="isOtpStep">Masukkan 6 digit kode yang dikirim ke <strong class="font-medium tabular-nums">{{ maskedPhone }}</strong>.</template>
           <template v-else-if="loginTab === 'password'">Masuk ke arsip dokumen pajak.</template>
           <template v-else>Masuk dengan kode verifikasi WhatsApp.</template>
         </p>
       </header>
 
-      <div
-        v-if="errorMessage"
-        role="alert"
-        class="mb-4 rounded-lg border p-3 text-xs leading-relaxed"
-        :class="isPendingAlert ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900/60 text-amber-900 dark:text-amber-400' : isNotRegisteredAlert ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900/60 text-blue-950 dark:text-blue-300' : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-400'"
-      >
-        <p v-if="isPendingAlert" class="font-semibold">Akun menunggu persetujuan</p>
-        <p v-else-if="isNotRegisteredAlert" class="font-semibold">Nomor belum terdaftar</p>
-        <p>{{ errorMessage }}</p>
-      </div>
+      <KumoNotice v-if="errorMessage" class="mb-4"
+        :type="isPendingAlert ? 'warning' : isNotRegisteredAlert ? 'info' : 'error'"
+        :title="isPendingAlert ? 'Akun menunggu persetujuan' : isNotRegisteredAlert ? 'Nomor belum terdaftar' : undefined">
+        {{ errorMessage }}
+      </KumoNotice>
 
       <template v-if="!isOtpStep">
         <form class="space-y-4" @submit.prevent="loginTab === 'password' ? handlePasswordSubmit() : handleWhatsAppSubmit()">
@@ -60,7 +55,7 @@
                   placeholder="••••••••"
                   required
                   :class="inputClass"
-                  class="pr-28"
+                  class="pr-12"
                 />
                 <button
                   type="button"
@@ -68,12 +63,12 @@
                   :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
                   @click="showPassword = !showPassword"
                 >
-                  {{ showPassword ? 'Sembunyikan' : 'Tampilkan' }}
+                  <component :is="showPassword ? PhEyeSlash : PhEye" class="size-5 text-neutral-600 dark:text-slate-300" aria-hidden="true" />
                 </button>
               </div>
             </div>
 
-            <label class="flex w-fit cursor-pointer items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+            <label class="flex w-fit cursor-pointer items-center gap-2 text-ui font-medium text-slate-600 dark:text-slate-300">
               <input v-model="rememberMe" type="checkbox" class="size-4 cursor-pointer accent-blue-600" />
               Ingat saya
             </label>
@@ -90,7 +85,7 @@
               required
               :class="inputClass"
             />
-            <p class="text-xs text-slate-500 dark:text-slate-400">Kode OTP akan dikirim ke nomor WhatsApp terdaftar.</p>
+            <p class="text-xs text-neutral-600 dark:text-slate-400">Kode OTP akan dikirim ke nomor WhatsApp terdaftar.</p>
           </div>
 
           <button type="submit" :class="submitClass" :disabled="isLoading">
@@ -98,7 +93,7 @@
           </button>
         </form>
 
-        <div class="my-3.5 flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+        <div class="my-3.5 flex items-center gap-3 text-xs text-neutral-600 dark:text-slate-400">
           <span class="h-px flex-1 bg-slate-200 dark:bg-slate-700"></span>atau<span class="h-px flex-1 bg-slate-200 dark:bg-slate-700"></span>
         </div>
         <button
@@ -136,7 +131,7 @@
           </button>
         </form>
 
-        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4 text-xs dark:border-slate-700">
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200 pt-4 text-xs dark:border-slate-700">
           <button type="button" class="cursor-pointer text-slate-600 hover:underline dark:text-slate-300" @click="backToLoginForm">
             Ganti akun
           </button>
@@ -155,6 +150,8 @@
 </template>
 
 <script setup>
+import KumoNotice from '@/components/ui/KumoNotice.vue';
+import { PhEye, PhEyeSlash, PhMoon, PhSun } from '@phosphor-icons/vue';
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useDark, useToggle } from '@vueuse/core';
@@ -168,8 +165,8 @@ import {
 } from '@/components/ui/input-otp';
 import { useTaxStore } from '../store/taxStore';
 
-const inputClass = 'h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-hidden sm:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white';
-const submitClass = 'h-11 w-full cursor-pointer rounded-lg bg-[#1968df] text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-70';
+const inputClass = 'h-11 w-full rounded-lg border border-neutral-200 bg-white px-3.5 text-base text-neutral-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-hidden sm:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white';
+const submitClass = 'btn-save h-11 w-full';
 
 const isDark = useDark({
   selector: 'html',
@@ -219,7 +216,7 @@ function backToLoginForm() {
 }
 
 function handleForgotPassword() {
-  alert('Untuk mereset kata sandi, silakan hubungi Administrator Sistem atau gunakan metode WhatsApp OTP.');
+  store.notify('Untuk mereset kata sandi, silakan hubungi Administrator Sistem atau gunakan metode WhatsApp OTP.', 'info');
 }
 
 // Handler for Tab 1 (Email & Password)

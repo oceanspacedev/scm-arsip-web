@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
-import { ChevronDown } from '@lucide/vue';
+import KumoSelect from '../ui/KumoSelect.vue';
+import { PhCaretUpDown } from '@phosphor-icons/vue';
 import { paymentStatus } from '../../utils/paymentStatus';
 
 const props = defineProps({
@@ -11,6 +12,9 @@ const props = defineProps({
 defineEmits(['change']);
 
 const badge = computed(() => paymentStatus(props.status));
+const choices = computed(() => props.options?.some(opt => opt.value === badge.value)
+  ? props.options
+  : [badge.value, ...(props.options ?? [])]);
 </script>
 
 <template>
@@ -19,20 +23,13 @@ const badge = computed(() => paymentStatus(props.status));
     :class="[badge.color, { 'hover:brightness-90': editable }]"
     @click.stop
   >
-    {{ badge.label }}
-    <ChevronDown v-if="editable && options" aria-hidden="true" class="size-3.5" />
-    <select
-      v-if="options"
-      :value="badge.value"
-      :disabled="!editable"
-      aria-label="Status Payment"
-      :title="editable ? 'Ubah Status Payment' : badge.label"
-      class="absolute inset-0 h-full w-full cursor-pointer bg-white text-slate-900 opacity-0 disabled:cursor-default"
-      @change="$emit('change', $event.target.value)"
-    >
-      <option v-if="!options.some(opt => opt.value === badge.value)" :value="badge.value">{{ badge.label }}</option>
-      <option v-for="opt in options" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-    </select>
+    <KumoSelect v-if="editable && options" inline label="Status Payment" title="Ubah Status Payment"
+      :model-value="badge.value" :options="choices" class="rounded-sm focus-visible:outline-none"
+      @update:model-value="$emit('change', $event)">
+      {{ badge.label }}
+      <PhCaretUpDown aria-hidden="true" class="size-3.5" />
+    </KumoSelect>
+    <template v-else>{{ badge.label }}</template>
   </span>
 </template>
 

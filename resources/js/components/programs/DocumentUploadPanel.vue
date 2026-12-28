@@ -2,16 +2,17 @@
   <!-- Progres unggah invoice & faktur pajak di latar belakang: tampil di semua halaman selama antrean berisi -->
   <section
     v-if="queue.items.length > 0"
-    class="fixed bottom-4 right-4 z-40 w-[min(400px,calc(100vw-2rem))] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] shadow-lg text-xs"
+    class="fixed bottom-4 right-4 z-40 w-[min(400px,calc(100vw-2rem))] rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#111827] shadow-lg text-xs"
   >
     <div class="flex items-center gap-2.5 px-4 py-3">
+      <PhCloudArrowUp class="size-5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
       <div class="min-w-0 flex-1">
-        <p class="font-medium text-slate-900 dark:text-slate-100">Unggah dokumen</p>
-        <p class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ headline }}</p>
+        <p class="font-medium text-neutral-900 dark:text-slate-100">Unggah dokumen</p>
+        <p class="text-xs text-neutral-600 dark:text-slate-400 truncate">{{ headline }}</p>
       </div>
       <button
         type="button"
-        class="shrink-0 text-xs font-medium text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 cursor-pointer"
+        class="shrink-0 text-xs font-medium text-neutral-600 hover:text-slate-900 dark:hover:text-slate-100 cursor-pointer"
         @click="expanded = !expanded"
       >
         {{ expanded ? 'Sembunyikan' : 'Lihat' }}
@@ -23,19 +24,23 @@
         aria-label="Tutup"
         @click="close"
       >
-        Tutup
+        <PhX aria-hidden="true" class="size-4" />
       </button>
     </div>
 
     <ul
       v-if="expanded"
-      class="max-h-[55vh] overflow-y-auto border-t border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800"
+      class="max-h-[55vh] overflow-y-auto border-t border-slate-100 dark:border-slate-800 divide-y divide-neutral-200 dark:divide-slate-800"
     >
       <li v-for="item in queue.items" :key="item.key" class="px-4 py-2.5">
         <p class="truncate font-medium text-slate-800 dark:text-slate-200" :title="item.file.name">{{ item.file.name }}</p>
 
-        <p class="mt-1 flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-          <span class="min-w-0 flex-1">{{ statusText(item) }}</span>
+        <p class="mt-1 flex items-start gap-1.5 text-xs text-neutral-600 dark:text-slate-400">
+          <PhWarningOctagon v-if="item.status === 'failed'" class="size-4 shrink-0 text-rose-600 dark:text-rose-400" weight="fill" aria-hidden="true" />
+          <PhWarning v-else-if="['review', 'duplicate'].includes(item.status)" class="size-4 shrink-0 text-amber-600 dark:text-amber-400" weight="fill" aria-hidden="true" />
+          <PhCheckCircle v-else-if="item.status === 'matched'" class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" weight="fill" aria-hidden="true" />
+          <PhInfo v-else class="size-4 shrink-0 text-blue-600 dark:text-blue-400" weight="fill" aria-hidden="true" />
+          <span class="min-w-0 flex-1 wrap-anywhere">{{ statusText(item) }}</span>
           <button
             v-if="item.status === 'failed' && canRetry(item)"
             type="button"
@@ -57,7 +62,7 @@
           <div class="flex flex-wrap items-center gap-2">
             <div
               v-if="!item.documentType"
-              class="inline-flex rounded-md border border-slate-200 dark:border-slate-700 p-0.5"
+              class="inline-flex rounded-md border border-neutral-200 dark:border-slate-700 p-0.5"
               role="group"
               aria-label="Jenis dokumen"
             >
@@ -68,7 +73,7 @@
                 class="h-6 px-2 rounded text-xs font-medium transition-colors cursor-pointer"
                 :class="item.typeChoice === option.value
                   ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'"
+                  : 'text-neutral-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'"
                 :aria-pressed="item.typeChoice === option.value"
                 :disabled="item.saving"
                 @click="item.typeChoice = option.value"
@@ -81,7 +86,7 @@
               <button
                 v-if="canRetry(item)"
                 type="button"
-                class="h-8 px-1.5 text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                class="h-8 px-1.5 text-xs text-neutral-600 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
                 :disabled="item.saving"
                 @click="retry(item)"
               >
@@ -89,7 +94,7 @@
               </button>
               <button
                 type="button"
-                class="h-8 px-1.5 text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                class="h-8 px-1.5 text-xs text-neutral-600 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
                 :disabled="item.saving"
                 @click="skip(item)"
               >
@@ -112,6 +117,7 @@
 </template>
 
 <script setup>
+import { PhX, PhCloudArrowUp, PhWarning, PhWarningOctagon, PhCheckCircle, PhInfo } from '@phosphor-icons/vue';
 import { ref, computed, watch } from 'vue';
 
 import { useTaxStore, formatRupiah } from '../../store/taxStore';

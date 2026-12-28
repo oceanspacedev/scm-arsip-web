@@ -10,21 +10,13 @@
     ]"
     @click="$emit('click', $event)"
   >
-    <svg
-      v-if="loading"
-      class="animate-spin -ml-1 mr-2 h-4 w-4"
-      xmlns="http://www.w3.org/2000/svg"
-      fill="none"
-      viewBox="0 0 24 24"
-    >
-      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-    </svg>
+    <PhSpinnerGap v-if="loading" aria-hidden="true" class="size-4 animate-spin" />
     <slot />
   </button>
 </template>
 
 <script setup>
+import { PhSpinnerGap } from '@phosphor-icons/vue';
 defineProps({
   type: {
     type: String,
@@ -57,7 +49,7 @@ defineEmits(['click']);
 const variantClasses = {
   default: 'rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium',
   secondary: 'bg-slate-100 text-slate-800 hover:bg-slate-200 active:bg-slate-300 rounded-lg border border-slate-200',
-  outline: 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:text-slate-900 rounded-lg shadow-2xs',
+  outline: 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:text-slate-900 rounded-lg dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700',
   ghost: 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg',
   destructive: 'rounded-lg bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-medium',
   subtleTeal: 'bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 rounded-lg',

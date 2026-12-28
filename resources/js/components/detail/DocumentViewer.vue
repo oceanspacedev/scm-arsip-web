@@ -1,14 +1,14 @@
 <template>
-  <div v-if="pages.length && !failed" class="viewer-tools flex shrink-0 items-center justify-center gap-1 border-b border-slate-200 py-2 text-xs font-medium tabular-nums sm:gap-4 dark:border-slate-700">
+  <div v-if="pages.length && !failed" class="viewer-tools flex flex-wrap shrink-0 items-center justify-center gap-1 border-b border-slate-200 py-2 text-xs font-medium tabular-nums sm:gap-4 dark:border-slate-700">
     <div v-if="pdf" class="flex items-center gap-1" aria-label="Navigasi halaman" role="group">
-      <button type="button" aria-label="Halaman sebelumnya" :disabled="current <= 1" @click="jump(current - 1)">‹</button>
+      <button type="button" aria-label="Halaman sebelumnya" :disabled="current <= 1" @click="jump(current - 1)"><PhCaretLeft class="size-4" aria-hidden="true" /></button>
       <span aria-live="polite"><span class="hidden sm:inline">Halaman </span>{{ current }} <span class="text-slate-500 dark:text-slate-400">/ {{ total }}</span></span>
-      <button type="button" aria-label="Halaman berikutnya" :disabled="current >= pages.length" @click="jump(current + 1)">›</button>
+      <button type="button" aria-label="Halaman berikutnya" :disabled="current >= pages.length" @click="jump(current + 1)"><PhCaretRight class="size-4" aria-hidden="true" /></button>
     </div>
     <div class="flex items-center gap-0.5" role="group" aria-label="Perbesaran">
-      <button type="button" aria-label="Perkecil" :disabled="percent <= 25" @click="zoom(-1)">−</button>
+      <button type="button" aria-label="Perkecil" :disabled="percent <= 25" @click="zoom(-1)"><PhMinus class="size-4" aria-hidden="true" /></button>
       <span class="w-11 text-center">{{ percent }}%</span>
-      <button type="button" aria-label="Perbesar" :disabled="percent >= 300" @click="zoom(1)">+</button>
+      <button type="button" aria-label="Perbesar" :disabled="percent >= 300" @click="zoom(1)"><PhPlus class="size-4" aria-hidden="true" /></button>
     </div>
     <div class="flex items-center rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800" role="group" aria-label="Sesuaikan tampilan">
       <button type="button" :aria-pressed="mode === 'width'" aria-label="Pas lebar" @click="mode = 'width'">
@@ -23,14 +23,18 @@
     ref="scroller"
     tabindex="0"
     aria-label="Isi dokumen"
-    class="relative min-h-0 flex-1 overflow-auto overscroll-contain bg-[#e9eef4] outline-offset-[-2px] dark:bg-slate-950"
+    class="relative min-h-0 flex-1 overflow-auto overscroll-contain bg-neutral-100 outline-offset-[-2px] dark:bg-slate-950"
     :class="{ 'snap-y snap-mandatory': mode === 'page' }"
     @scroll.passive="trackPage"
   >
-    <div v-if="failed" class="grid h-full place-items-center px-4 text-center text-sm" role="alert">
-      <p>Dokumen gagal ditampilkan. <a :href="src" target="_blank" rel="noopener noreferrer" class="underline">Buka di tab baru</a></p>
+    <div v-if="failed" class="grid h-full place-items-center px-4">
+      <KumoNotice type="error" title="Dokumen gagal ditampilkan">
+        <a :href="src" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 underline underline-offset-2">
+          Buka di tab baru <PhArrowSquareOut class="size-3.5" aria-hidden="true" />
+        </a>
+      </KumoNotice>
     </div>
-    <div v-else-if="!pages.length" role="status" class="grid h-full place-items-center text-sm">Memuat dokumen…</div>
+    <div v-else-if="!pages.length" role="status" class="flex h-full items-center justify-center gap-2 text-sm"><PhCircleNotch class="size-4 animate-spin" aria-hidden="true" /> Memuat dokumen…</div>
     <div v-else ref="stack" class="flex min-h-full w-max min-w-full flex-col items-center gap-4 p-2 sm:p-4" :class="{ 'sm:gap-8': mode === 'page' }">
       <div
         v-for="(page, i) in pages" :key="i"
@@ -47,6 +51,8 @@
 </template>
 
 <script setup>
+import { PhCaretLeft, PhCaretRight, PhMinus, PhPlus, PhArrowSquareOut, PhCircleNotch } from '@phosphor-icons/vue';
+import KumoNotice from '@/components/ui/KumoNotice.vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowReactive, watch } from 'vue';
 import { useResizeObserver } from '@vueuse/core';
 import PdfPreviewPage from './PdfPreviewPage.vue';
@@ -165,7 +171,7 @@ onMounted(async () => {
 @reference "../../../css/app.css";
 
 .viewer-tools button {
-  @apply flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-md text-xl font-normal leading-none hover:bg-slate-100 disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent dark:hover:bg-slate-800;
+  @apply flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-md text-ui font-normal leading-none hover:bg-slate-100 disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent dark:hover:bg-slate-800;
 }
 
 .viewer-tools button[aria-pressed] {

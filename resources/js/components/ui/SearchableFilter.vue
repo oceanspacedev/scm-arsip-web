@@ -1,5 +1,6 @@
 <script setup>
 import { computed, useId } from 'vue';
+import { PhCaretUpDown, PhCheck, PhMagnifyingGlass } from '@phosphor-icons/vue';
 import {
   ComboboxAnchor, ComboboxContent, ComboboxEmpty, ComboboxInput,
   ComboboxItem, ComboboxPortal, ComboboxRoot, ComboboxTrigger,
@@ -8,26 +9,81 @@ import {
 const props = defineProps({
   label: { type: String, required: true },
   options: { type: Array, required: true },
+  multiple: { type: Boolean, default: false },
 });
-const model = defineModel({ type: String, required: true });
+const model = defineModel({ type: [String, Array], required: true });
 const labelId = useId();
 const valueId = useId();
-const selected = computed(() => props.options.find(option => option.value === model.value));
+
+const allOption = computed(() => (props.multiple ? props.options[0] : null));
+
+const selectedValues = computed(() => {
+  if (!props.multiple) return [];
+  const allVal = allOption.value?.value;
+  const list = Array.isArray(model.value) ? model.value : (model.value ? [model.value] : []);
+  return list.filter(v => v !== allVal);
+});
+
+const triggerLabel = computed(() => {
+  if (!props.multiple) {
+    return props.options.find(option => option.value === model.value)?.label ?? model.value;
+  }
+  if (selectedValues.value.length === 0) {
+    return allOption.value?.label ?? '';
+  }
+  return selectedValues.value
+    .map(value => props.options.find(option => option.value === value)?.label ?? value)
+    .join(', ');
+});
+
+function isSelected(option) {
+  if (!props.multiple) return option.value === model.value;
+  if (allOption.value && option.value === allOption.value.value) {
+    return selectedValues.value.length === 0;
+  }
+  return selectedValues.value.includes(option.value);
+}
+
+function handleUpdate(next) {
+  if (!props.multiple) {
+    model.value = next;
+    return;
+  }
+  const arr = Array.isArray(next) ? next : [];
+  if (allOption.value && arr.includes(allOption.value.value)) {
+    model.value = [];
+    return;
+  }
+  model.value = arr;
+}
 </script>
 
 <template>
-  <ComboboxRoot v-model="model" class="filter-field">
+  <ComboboxRoot
+    :model-value="multiple ? selectedValues : model"
+    :multiple="multiple"
+    class="filter-field"
+    @update:model-value="handleUpdate"
+  >
     <span :id="labelId">{{ label }}</span>
     <ComboboxAnchor as-child>
       <ComboboxTrigger
         tabindex="0"
         :aria-labelledby="`${labelId} ${valueId}`"
-        :title="selected?.label"
-        class="flex h-10 min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border border-[#ced4da] bg-white px-3 text-left text-sm text-[#252b31] outline-none focus-visible:border-blue-400 focus-visible:ring-3 focus-visible:ring-blue-500/25 data-[state=open]:border-blue-400 data-[state=open]:ring-3 data-[state=open]:ring-blue-500/25 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+        :title="triggerLabel"
+        class="data-control dropdown-trigger"
         @keydown.down.prevent="$event.currentTarget.click()"
       >
-        <span :id="valueId" class="truncate">{{ selected?.label ?? model }}</span>
-        <span aria-hidden="true" class="-mt-1 size-2 shrink-0 rotate-45 border-r-2 border-b-2 border-current"></span>
+        <span :id="valueId" class="truncate">{{ triggerLabel }}</span>
+        <span class="flex shrink-0 items-center gap-2">
+          <span
+            v-if="multiple && selectedValues.length > 1"
+            class="rounded-full bg-blue-600/15 px-1.5 py-0.5 text-xs font-semibold leading-none text-blue-600 dark:bg-blue-500/20 dark:text-blue-300"
+          >
+            {{ selectedValues.length }}
+          </span>
+          <PhCaretUpDown aria-hidden="true" class="size-4" />
+        </span>
       </ComboboxTrigger>
     </ComboboxAnchor>
     <ComboboxPortal>
@@ -35,30 +91,41 @@ const selected = computed(() => props.options.find(option => option.value === mo
         position="popper"
         align="start"
         :collision-padding="8"
-        :side-offset="-1"
+        :side-offset="4"
         :aria-label="label"
-        class="z-[70] max-h-[var(--reka-combobox-content-available-height)] w-[var(--reka-combobox-trigger-width)] overflow-hidden rounded border border-blue-400 bg-white text-sm text-[#252b31] shadow-md data-[side=bottom]:rounded-t-none data-[side=top]:rounded-b-none dark:bg-slate-800 dark:text-slate-100"
+        class="dropdown-panel w-[var(--reka-combobox-trigger-width)] max-h-[var(--reka-combobox-content-available-height)] overflow-hidden"
       >
-        <div class="shrink-0 p-2">
+        <div class="relative shrink-0 border-b border-neutral-200 dark:border-slate-700">
+          <PhMagnifyingGlass class="pointer-events-none absolute top-3 left-3 size-4 text-neutral-500 dark:text-slate-400" aria-hidden="true" />
           <ComboboxInput
             :aria-label="`Cari ${label}`"
             :display-value="() => ''"
-            class="h-9 w-full rounded border border-[#ced4da] bg-white px-2.5 text-base outline-none focus:border-blue-400 sm:text-sm dark:border-slate-500 dark:bg-slate-900"
+            :placeholder="`Cari ${label.toLowerCase()}…`"
+            class="h-10 w-full bg-transparent pr-3 pl-9 text-sm outline-none"
           />
         </div>
-        <div class="max-h-[min(14rem,calc(var(--reka-combobox-content-available-height)-3.5rem))] overflow-y-auto overscroll-contain [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:bg-slate-400">
+        <div class="max-h-[min(14rem,calc(var(--reka-combobox-content-available-height)-3.5rem))] overflow-y-auto overscroll-contain p-1.5">
           <ComboboxEmpty class="px-3 py-2 text-xs text-slate-500 dark:text-slate-300">Tidak ada hasil</ComboboxEmpty>
           <ComboboxItem
-            v-for="option in options"
+            v-for="(option, index) in options"
             :key="option.value"
             :value="option.value"
             :text-value="option.label"
-            class="cursor-pointer px-3 py-2 leading-5 wrap-anywhere outline-none"
-            :class="option.value === model
-              ? 'bg-[#0d6efd] font-medium text-white'
-              : 'data-highlighted:bg-[#e9ecef] dark:data-highlighted:bg-slate-700'"
+            class="dropdown-item"
+            :class="{ 'mb-1 border-b border-neutral-100 dark:border-slate-700': multiple && index === 0 }"
           >
-            {{ option.label }}
+            <span
+              v-if="multiple"
+              aria-hidden="true"
+              class="flex size-4 shrink-0 items-center justify-center rounded border transition-colors"
+              :class="isSelected(option)
+                ? 'border-blue-600 bg-blue-600 text-white'
+                : 'border-slate-300 bg-white dark:border-slate-500 dark:bg-slate-900'"
+            >
+              <PhCheck v-if="isSelected(option)" class="size-3" />
+            </span>
+            <span class="min-w-0 flex-1">{{ option.label }}</span>
+            <PhCheck v-if="!multiple && isSelected(option)" aria-hidden="true" class="size-4 shrink-0" />
           </ComboboxItem>
         </div>
       </ComboboxContent>

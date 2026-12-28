@@ -1,29 +1,28 @@
 <template>
-  <section class="@container flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-gray-900"
-    @keydown.esc="active = null">
+  <section class="dashboard-panel @container flex flex-col" @keydown.esc="active = null">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">Tren bulanan</h2>
-        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <h2 class="dashboard-heading">Tren bulanan</h2>
+        <p class="dashboard-caption">
           {{ period }}<span v-if="hasValues"> · Dalam {{ axis.unit }}</span>
         </p>
       </div>
-      <div role="group" aria-label="Nilai yang ditampilkan" class="flex rounded-lg bg-slate-100 p-1 text-xs font-medium dark:bg-slate-800">
+      <div role="group" aria-label="Nilai yang ditampilkan" class="dashboard-switch w-full @[400px]:w-auto">
         <button v-for="item in series" :key="item.field" type="button"
-          :aria-pressed="selected === item" @click="selected = item"
-          class="cursor-pointer rounded-md px-3 py-1.5 text-slate-600 hover:text-slate-900 aria-pressed:bg-white aria-pressed:text-blue-700 aria-pressed:shadow-sm dark:text-slate-300 dark:hover:text-white dark:aria-pressed:bg-slate-700 dark:aria-pressed:text-blue-300">
+          :aria-pressed="selected === item" @click="selected = item">
+          <span aria-hidden="true" class="size-2 rounded-full" :style="{ backgroundColor: item.color }"></span>
           {{ item.name }}
         </button>
       </div>
     </div>
 
     <template v-if="hasValues">
-      <div ref="plot" class="relative mt-5 min-h-56 flex-1 text-[12px] text-slate-500 tabular-nums dark:text-slate-400"
+      <div ref="plot" class="relative mt-5 min-h-48 flex-1 @[420px]:min-h-56 text-xs text-neutral-600 tabular-nums dark:text-slate-400"
         @pointerleave="active = null" @focusout="active = null">
         <svg class="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
           <defs>
             <linearGradient :id="gradientId" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" :stop-color="selected.color" stop-opacity=".20" />
+              <stop offset="0%" :stop-color="selected.color" stop-opacity=".16" />
               <stop offset="100%" :stop-color="selected.color" stop-opacity=".015" />
             </linearGradient>
           </defs>
@@ -36,12 +35,12 @@
           </g>
           <g class="trend" :class="{ waiting: !visible }">
             <path :d="area" :fill="`url(#${gradientId})`" />
-            <path :d="line" fill="none" :stroke="selected.color" stroke-width="2.75" stroke-linejoin="round" />
+            <path :d="line" fill="none" :stroke="selected.color" stroke-width="2.25" stroke-linejoin="round" />
             <line v-if="active !== null" :x1="x(active)" :x2="x(active)" y1="10" :y2="height - 26"
               :stroke="selected.color" stroke-opacity=".6" stroke-dasharray="4 3" />
             <circle v-if="detail" :cx="x(active)" :cy="points[active].y" r="9" :fill="selected.color" fill-opacity=".18" />
             <circle v-for="(point, index) in points" :key="index" :cx="point.x" :cy="point.y"
-              :r="active === index ? 4.5 : 3.5" :stroke="selected.color" stroke-width="2" class="fill-white dark:fill-slate-900" />
+              :r="active === index ? 4 : 2.5" :stroke="selected.color" stroke-width="1.75" class="fill-white dark:fill-slate-900" />
           </g>
           <template v-for="(row, index) in data" :key="row.month">
             <text v-if="width >= 410 || (index % 2 === 0 && index < 10) || index === 11"
@@ -55,30 +54,35 @@
           :aria-label="label"
           @pointerenter="active = i" @focus="active = i" @click="active = i"></button>
 
-        <div v-if="detail" aria-hidden="true" class="pointer-events-none absolute top-0 z-10 w-52 max-w-full space-y-1.5 rounded-lg bg-slate-900 px-3.5 py-3 text-xs text-slate-200 shadow-lg dark:ring-1 dark:ring-slate-600"
+        <div v-if="detail" aria-hidden="true"
+          class="pointer-events-none absolute top-0 z-10 w-52 max-w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-neutral-600 shadow-lg dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300"
           :class="active > 5 ? 'left-0' : 'right-0'">
-          <p class="mb-2 font-semibold text-white">{{ detail.month }} {{ period }}</p>
-          <div v-for="item in series" :key="item.field" class="flex justify-between gap-2">
-            <span>{{ item.name }}</span>
-            <span class="font-medium text-white">{{ formatRupiah(detail[item.field]) }}</span>
+          <p class="mb-2 border-b border-neutral-200 pb-2 text-ui font-medium text-neutral-950 dark:border-slate-700 dark:text-white">
+            {{ detail.month }} {{ period }}
+          </p>
+          <div v-for="item in series" :key="item.field" class="mt-1 flex items-center gap-1.5"
+            :class="{ 'font-semibold text-neutral-950 dark:text-white': item === selected }">
+            <span class="size-2 shrink-0 rounded-full" :style="{ backgroundColor: item.color }"></span>
+            {{ item.name }}
+            <span class="ml-auto text-right wrap-anywhere">{{ formatRupiah(detail[item.field]) }}</span>
           </div>
         </div>
       </div>
 
-      <dl class="mt-5 grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 text-xs @[285px]:grid-cols-2 dark:border-slate-800">
-        <div>
-          <dt class="text-slate-500 dark:text-slate-400">Tertinggi · {{ peak.month }}</dt>
-          <dd class="mt-1 text-sm font-semibold text-slate-900 tabular-nums dark:text-white">{{ formatRupiah(peak[selected.field]) }}</dd>
+      <dl class="mt-4 grid gap-y-3 border-t border-neutral-200 pt-3 text-xs @[340px]:grid-cols-2 dark:border-slate-700">
+        <div class="pr-3">
+          <dt class="text-neutral-600 dark:text-slate-400">Tertinggi · {{ peak.month }}</dt>
+          <dd class="mt-1 text-sm font-semibold tabular-nums wrap-anywhere text-neutral-900 dark:text-white">{{ formatRupiah(peak[selected.field]) }}</dd>
         </div>
-        <div>
-          <dt class="text-slate-500 dark:text-slate-400">Rata-rata bulan aktif</dt>
-          <dd class="mt-1 text-sm font-semibold text-slate-900 tabular-nums dark:text-white">{{ formatRupiah(average) }}</dd>
+        <div class="border-neutral-200 @[340px]:border-l @[340px]:pl-5 dark:border-slate-700">
+          <dt class="text-neutral-600 dark:text-slate-400">Rata-rata bulan aktif</dt>
+          <dd class="mt-1 text-sm font-semibold tabular-nums wrap-anywhere text-neutral-900 dark:text-white">{{ formatRupiah(average) }}</dd>
         </div>
       </dl>
     </template>
-    <p v-else class="my-auto py-16 text-center text-sm text-slate-500 dark:text-slate-400">
+    <div v-else class="my-auto py-16 text-center text-sm text-neutral-600 dark:text-slate-400">
       {{ activeMonths.length ? 'Nilai ' + selected.name + ' masih Rp 0.' : 'Belum ada data bulanan untuk periode ini.' }}
-    </p>
+    </div>
   </section>
 </template>
 

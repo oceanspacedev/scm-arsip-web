@@ -1,18 +1,18 @@
 <template>
-  <div v-if="program" class="space-y-6 select-none max-w-7xl mx-auto pb-10">
+  <div v-if="program" class="space-y-6 select-none w-full pb-10">
     <!-- Judul, ringkasan, dan status -->
     <div>
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h1 class="page-title min-w-0 text-slate-900 dark:text-slate-100">{{ program.program_name }}</h1>
+        <h1 class="page-title min-w-0 text-neutral-900 dark:text-slate-100">{{ program.program_name }}</h1>
         <button v-if="canEditProgram" type="button" @click="isEditModalOpen = true"
           class="data-control inline-flex cursor-pointer items-center gap-2 hover:bg-neutral-50 dark:hover:bg-slate-700">
-          <SquarePen aria-hidden="true" class="size-4 stroke-[1.6]" /> Edit program
+          <PhNotePencil aria-hidden="true" class="size-4" /> Edit program
         </button>
       </div>
-      <p v-if="canViewMasterColumns" class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+      <p v-if="canViewMasterColumns" class="text-xs text-neutral-600 dark:text-slate-400 mt-1">
         {{ program.supplier }} · {{ program.category }} · {{ program.brand || getProgramBrand(program) }}
       </p>
-      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-3 text-xs text-slate-500 dark:text-slate-400">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-3 text-xs text-neutral-600 dark:text-slate-400">
         <DocumentStatusBadge :program="program" detailed />
         <span class="text-slate-300 dark:text-slate-600">·</span>
         <span>Diarsipkan oleh {{ uploaderName }} · diperbarui {{ formatDate(program.program_date) }}</span>
@@ -20,70 +20,72 @@
     </div>
 
     <!-- Dokumen: tiga kartu berjejer -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <section
         v-for="cat in documentCategories"
         :key="cat.type"
-        class="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col"
+        class="flex min-w-0 flex-col rounded-xl border border-neutral-200 bg-neutral-50/80 p-1 shadow-xs dark:border-slate-700 dark:bg-slate-800/60"
       >
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-3 min-h-[28px]">
-          <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">
-            {{ cat.label }}
-            <span v-if="getDocs(cat.type).length > 0" class="ml-1 text-xs font-normal text-slate-400 dark:text-slate-500 tabular-nums">
+        <div class="flex min-h-12 flex-wrap items-center justify-between gap-2 px-3 py-2">
+          <h3 class="inline-flex items-center gap-2 text-sm font-medium text-neutral-900 dark:text-slate-100">
+            <component :is="cat.icon" class="size-4 text-neutral-600 dark:text-slate-300" aria-hidden="true" /> {{ cat.label }}
+            <span v-if="getDocs(cat.type).length > 0" class="rounded-md border border-neutral-200 bg-white px-1.5 text-xs font-normal text-neutral-600 tabular-nums dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300">
               {{ getDocs(cat.type).length }}
             </span>
           </h3>
           <button
             v-if="getDocs(cat.type).length > 0 && canUploadDoc(cat.type)"
             type="button"
-            class="btn-add"
+            class="kumo-action"
+            :aria-label="'Tambah ' + cat.label"
             title="Unggah berkas tambahan"
             @click="openUpload(cat.type, cat.label)"
           >
-            Tambah
+            <PhPlus class="size-4" aria-hidden="true" /> Tambah
           </button>
         </div>
 
         <!-- Daftar berkas -->
-        <ul v-if="getDocs(cat.type).length > 0" class="-mx-2 max-h-[208px] overflow-y-auto">
+        <ul v-if="getDocs(cat.type).length > 0" class="max-h-[208px] flex-1 divide-y divide-neutral-200 overflow-y-auto rounded-lg bg-white ring-1 ring-black/5 dark:divide-slate-700 dark:bg-slate-900 dark:ring-white/10">
           <li
             v-for="(doc, dIdx) in getDocs(cat.type)"
             :key="doc.id || doc.file_name || dIdx"
-            class="flex flex-col items-start gap-1 px-2 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+            class="flex flex-col gap-2 p-3"
           >
-            <div class="min-w-0 w-full">
-              <p class="text-[13px] font-medium text-slate-800 dark:text-slate-200 break-words" :title="doc.file_name">
-                {{ doc.file_name }}
-              </p>
-              <p class="text-xs text-slate-400 dark:text-slate-500 mt-0.5 truncate">
-                {{ formatUploadDate(doc.uploaded_at || program.program_date) }}
-              </p>
+            <div class="flex min-w-0 items-start gap-2.5">
+              <component :is="fileIcon(doc)" aria-hidden="true" class="mt-0.5 size-5 shrink-0 text-neutral-500 dark:text-slate-400" />
+              <div class="min-w-0">
+                <p class="wrap-anywhere text-sm font-medium text-neutral-900 dark:text-slate-100">{{ doc.file_name }}</p>
+                <p class="mt-0.5 text-xs text-neutral-600 dark:text-slate-400">
+                  {{ formatUploadDate(doc.uploaded_at || program.program_date) }}
+                </p>
+              </div>
             </div>
-            <div class="flex items-center shrink-0">
+            <div class="flex flex-wrap items-center gap-1">
               <button
                 type="button"
-                class="p-1.5 text-xs rounded-md text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 transition-colors cursor-pointer"
+                class="kumo-action"
                 title="Pratinjau berkas"
                 @click="openPreviewDoc(doc)"
               >
-                Lihat
+                <PhEye aria-hidden="true" class="size-4" /> Lihat
               </button>
               <button
                 type="button"
-                class="p-1.5 text-xs rounded-md text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 transition-colors cursor-pointer"
+                class="kumo-action kumo-ghost px-2"
                 title="Unduh berkas"
                 @click="downloadDocItem(doc)"
               >
-                Unduh
+                <PhDownloadSimple aria-hidden="true" class="size-4" /> Unduh
               </button>
               <button
                 v-if="canDeleteDoc(cat.type)"
                 type="button"
-                class="p-1.5 text-xs rounded-md text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
+                class="kumo-action kumo-ghost kumo-delete ml-auto px-2"
                 title="Hapus berkas ini"
                 @click="deleteDocItem(doc, cat.label)"
               >
-                Hapus
+                <PhTrash aria-hidden="true" class="size-4" /> Hapus
               </button>
             </div>
           </li>
@@ -93,17 +95,18 @@
         <button
           v-else-if="canUploadDoc(cat.type)"
           type="button"
-          class="flex-1 min-h-[96px] rounded-lg border border-dashed border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors flex flex-col items-center justify-center gap-1 cursor-pointer"
+          class="flex-1 min-h-[108px] bg-white dark:bg-slate-900 rounded-lg border border-dashed border-neutral-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors flex flex-col items-center justify-center gap-1 cursor-pointer"
           @click="openUpload(cat.type, cat.label)"
         >
-          <span class="text-xs font-medium text-slate-700 dark:text-slate-300">Unggah {{ cat.label }}</span>
+          <PhCloudArrowUp class="size-5 text-neutral-600 dark:text-slate-300" aria-hidden="true" />
+          <span class="text-ui font-medium text-slate-700 dark:text-slate-300">Unggah {{ cat.label }}</span>
           <span class="text-xs text-slate-400 dark:text-slate-500">PDF, JPG, PNG · maks. 15 MB</span>
         </button>
         <div
           v-else
-          class="flex-1 min-h-[96px] rounded-lg border border-dashed border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center gap-1 px-3 text-center"
+          class="flex-1 min-h-[96px] rounded-lg border border-dashed border-neutral-200 dark:border-slate-800 flex flex-col items-center justify-center gap-1 px-3 text-center"
         >
-          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Belum ada berkas</span>
+          <span class="text-xs font-medium text-neutral-600 dark:text-slate-400">Belum ada berkas</span>
           <span class="text-xs text-slate-400 dark:text-slate-500">
             {{ cat.type === 'mou' ? 'Diunggah oleh Tim Gudang / SCM' : 'Diunggah oleh Tim Finance / SCM' }}
           </span>
@@ -117,24 +120,24 @@
       class="grid grid-cols-1 gap-4"
       :class="(canViewFinanceColumns && canViewMasterColumns) ? 'lg:grid-cols-2' : 'lg:grid-cols-1'"
     >
-      <section v-if="canViewFinanceColumns" class="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col">
-        <h3 class="px-5 pt-4 text-sm font-semibold text-slate-900 dark:text-slate-100">Nilai & Perpajakan</h3>
+      <section v-if="canViewFinanceColumns" class="bg-white dark:bg-[#111827] rounded-xl border border-neutral-200 dark:border-slate-800 flex flex-col">
+        <h3 class="px-5 pt-4 text-sm font-semibold text-neutral-900 dark:text-slate-100">Nilai & Perpajakan</h3>
 
         <dl class="px-5 pt-4 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-4">
           <div v-for="field in invoiceFields" :key="field.label" class="min-w-0">
-            <dt class="text-xs text-slate-500 dark:text-slate-400">{{ field.label }}</dt>
-            <dd class="mt-0.5 text-[13px] font-medium text-slate-800 dark:text-slate-200 truncate" :title="field.value">{{ field.value || '-' }}</dd>
+            <dt class="text-xs text-neutral-600 dark:text-slate-400">{{ field.label }}</dt>
+            <dd class="mt-0.5 text-ui font-medium text-slate-800 dark:text-slate-200 truncate" :title="field.value">{{ field.value || '-' }}</dd>
           </div>
         </dl>
 
-        <dl class="mx-5 mt-5 border-t border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+        <dl class="mx-5 mt-5 border-t border-slate-100 dark:border-slate-800 divide-y divide-neutral-200 dark:divide-slate-800">
           <div v-for="row in amountRows" :key="row.label" class="py-2 flex items-center justify-between text-xs">
-            <dt class="text-slate-500 dark:text-slate-400">{{ row.label }}</dt>
+            <dt class="text-neutral-600 dark:text-slate-400">{{ row.label }}</dt>
             <dd class="font-medium text-slate-800 dark:text-slate-200 tabular-nums">{{ formatRupiah(row.value) }}</dd>
           </div>
         </dl>
 
-        <div class="mt-auto px-5 py-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="mt-auto px-5 py-4 border-t border-neutral-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2 min-w-0">
             <span class="text-xs font-medium text-slate-700 dark:text-slate-300" title="DPP + PPN (termasuk pajak)">Total Payment</span>
             <PaymentStatusBadge
@@ -144,19 +147,19 @@
               @change="handlePaymentStatusChange"
             />
           </div>
-          <span class="text-base font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+          <span class="text-base font-semibold text-neutral-900 dark:text-slate-100 tabular-nums">
             {{ formatRupiah(program.total_invoice) }}
           </span>
         </div>
       </section>
 
-      <section v-if="canViewMasterColumns" class="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800">
-        <h3 class="px-5 pt-4 text-sm font-semibold text-slate-900 dark:text-slate-100">Data Program & Supplier</h3>
+      <section v-if="canViewMasterColumns" class="bg-white dark:bg-[#111827] rounded-xl border border-neutral-200 dark:border-slate-800">
+        <h3 class="px-5 pt-4 text-sm font-semibold text-neutral-900 dark:text-slate-100">Data Program & Supplier</h3>
 
         <dl class="px-5 py-4 grid grid-cols-2 gap-x-6 gap-y-4">
           <div v-for="field in programFields" :key="field.label" class="min-w-0">
-            <dt class="text-xs text-slate-500 dark:text-slate-400">{{ field.label }}</dt>
-            <dd class="mt-0.5 text-[13px] font-medium text-slate-800 dark:text-slate-200 truncate" :title="field.value">{{ field.value || '-' }}</dd>
+            <dt class="text-xs text-neutral-600 dark:text-slate-400">{{ field.label }}</dt>
+            <dd class="mt-0.5 text-ui font-medium text-slate-800 dark:text-slate-200 truncate" :title="field.value">{{ field.value || '-' }}</dd>
           </div>
         </dl>
       </section>
@@ -180,96 +183,32 @@
     />
 
     <!-- Modal Konfirmasi Hapus Berkas Dokumen -->
-    <Teleport to="body">
-      <div
-        v-if="docToDelete"
-        class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 dark:bg-slate-950/80 backdrop-blur-xs"
-      >
-        <div class="bg-white dark:bg-[#111827] rounded-xl max-w-sm w-full p-5 shadow-xl border border-slate-200 dark:border-slate-800 animate-in fade-in zoom-in-95 duration-150">
-
-          <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100 text-center mb-1">
-            Hapus Berkas Dokumen?
-          </h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 text-center leading-relaxed mb-4">
-            Apakah Anda yakin ingin menghapus berkas <strong class="text-slate-800 dark:text-slate-200">{{ docToDelete.label }}</strong>? Tindakan ini tidak dapat dibatalkan.
-          </p>
-
-          <div class="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-lg border border-slate-200 dark:border-slate-800 mb-4 text-xs">
-            <div class="flex items-center justify-between">
-              <span class="text-slate-500 dark:text-slate-400">Tipe Dokumen:</span>
-              <span class="font-medium text-slate-800 dark:text-slate-200">{{ docToDelete.label }}</span>
-            </div>
-            <div v-if="docToDelete.fileName" class="flex items-center justify-between mt-1 pt-1 border-t border-slate-200 dark:border-slate-800">
-              <span class="text-slate-500 dark:text-slate-400">Nama File:</span>
-              <span class="font-mono text-slate-700 dark:text-slate-300 truncate max-w-[160px]">{{ docToDelete.fileName }}</span>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              :disabled="isDeletingDoc"
-              class="w-full py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium text-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              @click="docToDelete = null"
-            >
-              Batal
-            </button>
-            <button
-              type="button"
-              :disabled="isDeletingDoc"
-              class="w-full py-2 rounded-lg font-medium text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40"
-              @click="confirmDeleteDoc"
-            >
-              <span>{{ isDeletingDoc ? 'Menghapus...' : 'Ya, Hapus' }}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
+    <ConfirmDialog v-if="docToDelete" title="Hapus berkas dokumen?" :busy="isDeletingDoc"
+      @cancel="docToDelete = null" @confirm="confirmDeleteDoc">
+      Berkas <strong>{{ docToDelete.label }}</strong> akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.
+      <template #details>
+        <dt>Tipe dokumen</dt><dd>{{ docToDelete.label }}</dd>
+        <template v-if="docToDelete.fileName">
+          <dt>Nama berkas</dt><dd>{{ docToDelete.fileName }}</dd>
+        </template>
+      </template>
+    </ConfirmDialog>
 
     <!-- Modal Konfirmasi Hapus Program -->
-    <Teleport to="body">
-      <div
-        v-if="isDeleteProgramModalOpen"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-slate-950/80 backdrop-blur-xs"
-      >
-        <div class="bg-white dark:bg-[#111827] rounded-xl max-w-sm w-full p-5 shadow-xl border border-slate-200 dark:border-slate-800 animate-in fade-in zoom-in-95 duration-150">
-
-          <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100 text-center mb-1">
-            Hapus Program Ini?
-          </h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 text-center leading-relaxed mb-4">
-            Apakah Anda yakin ingin menghapus program <strong class="text-slate-800 dark:text-slate-200">{{ program?.program_name }}</strong>? Seluruh berkas perpajakan terkait akan dihapus.
-          </p>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              class="w-full py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium text-xs transition-colors cursor-pointer"
-              @click="isDeleteProgramModalOpen = false"
-            >
-              Batal
-            </button>
-            <button
-              type="button"
-              class="w-full py-2 rounded-lg font-medium text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5 bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40"
-              @click="executeDeleteProgram"
-            >
-              <span>Ya, Hapus Program</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
+    <ConfirmDialog v-if="isDeleteProgramModalOpen" title="Hapus program ini?" confirm-label="Ya, Hapus Program"
+      @cancel="isDeleteProgramModalOpen = false" @confirm="executeDeleteProgram">
+      Program <strong>{{ program?.program_name }}</strong> dan seluruh berkas perpajakan terkait akan dihapus.
+    </ConfirmDialog>
   </div>
 
   <!-- Not Found State -->
-  <div v-else class="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-12 text-center space-y-3">
-    <h3 class="text-base font-bold text-slate-800 dark:text-slate-200">Program Tidak Ditemukan</h3>
-    <p class="text-xs text-slate-500 dark:text-slate-400">Program mungkin telah dihapus atau URL tidak sesuai.</p>
+  <div v-else class="bg-white dark:bg-[#111827] rounded-xl border border-neutral-200 dark:border-slate-800 p-12 text-center space-y-3">
+    <PhWarning weight="fill" class="mx-auto size-6 text-amber-600" aria-hidden="true" />
+    <h3 class="text-base font-semibold text-slate-800 dark:text-slate-200">Program Tidak Ditemukan</h3>
+    <p class="text-xs text-neutral-600 dark:text-slate-400">Program mungkin telah dihapus atau URL tidak sesuai.</p>
     <router-link
       to="/programs"
-      class="inline-flex items-center gap-2 px-4 py-2 text-xs rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium"
+      class="inline-flex items-center gap-2 px-4 py-2 text-xs rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-neutral-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium"
     >
       <span>Kembali ke Arsip Program</span>
     </router-link>
@@ -277,9 +216,14 @@
 </template>
 
 <script setup>
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
+import {
+  PhCloudArrowUp, PhDownloadSimple, PhEye, PhFileImage, PhFilePdf, PhFileText,
+  PhNotePencil, PhPackage, PhPlus, PhReceipt, PhTrash, PhWarning,
+} from '@phosphor-icons/vue';
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { SquarePen } from '@lucide/vue';
+
 import ProgramFormDialog from '../components/programs/ProgramFormDialog.vue';
 import PaymentStatusBadge from '../components/programs/PaymentStatusBadge.vue';
 import DocumentStatusBadge from '../components/programs/DocumentStatusBadge.vue';
@@ -323,10 +267,16 @@ const program = computed(() => store.getProgramById(programId.value));
 
 const uploaderName = computed(() => store.currentUser.value?.name || 'Bagas Nugroho');
 
+function fileIcon(doc) {
+  if (doc.mime_type?.includes('pdf') || /\.pdf$/i.test(doc.file_name)) return PhFilePdf;
+  if (doc.mime_type?.startsWith('image/') || /\.(png|jpe?g|webp)$/i.test(doc.file_name)) return PhFileImage;
+  return PhFileText;
+}
+
 const documentCategories = [
-  { type: 'invoice', label: 'Invoice' },
-  { type: 'faktur_pajak', label: 'Faktur Pajak' },
-  { type: 'mou', label: 'Memo/DO' }
+  { type: 'invoice', label: 'Invoice', icon: PhReceipt },
+  { type: 'faktur_pajak', label: 'Faktur Pajak', icon: PhFileText },
+  { type: 'mou', label: 'Memo/DO', icon: PhPackage }
 ];
 
 // Rincian kartu bawah: label di atas nilai supaya ringkas

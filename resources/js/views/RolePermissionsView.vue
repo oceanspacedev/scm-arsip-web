@@ -1,12 +1,12 @@
 <template>
-  <div class="space-y-4 max-w-6xl pb-8 select-none font-sans text-xs">
+  <div class="space-y-3 pb-8 select-none font-sans text-xs">
     <!-- Page Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="mb-7 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
-        <h1 class="page-title text-slate-900 dark:text-slate-100">
+        <h1 class="page-title text-neutral-900 dark:text-slate-100">
           Hak Akses & Role
         </h1>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+        <p class="text-neutral-600 dark:text-slate-400 mt-0.5">
           Pilih Ya atau Tidak untuk mengatur izin setiap peran.
         </p>
       </div>
@@ -14,11 +14,11 @@
       <div class="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          class="h-8 px-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium transition-colors cursor-pointer"
+          class="data-control inline-flex shrink-0 cursor-pointer items-center gap-2 hover:bg-neutral-50 dark:hover:bg-slate-800"
           :disabled="isSaving"
           @click="resetToDefaults"
         >
-          Reset Default
+          <PhArrowCounterClockwise aria-hidden="true" class="size-4" /> Reset Default
         </button>
 
         <button
@@ -27,19 +27,20 @@
           :disabled="isSaving"
           @click="saveChanges"
         >
-          <span>{{ isSaving ? 'Menyimpan...' : 'Simpan Perubahan' }}</span>
+          <PhFloppyDisk aria-hidden="true" class="size-4" /><span>{{ isSaving ? 'Menyimpan...' : 'Simpan Perubahan' }}</span>
         </button>
       </div>
     </div>
 
     <!-- Search & Mobile Role Switcher -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-      <div class="relative w-full sm:w-72">
+      <div class="relative w-full sm:max-w-[450px]">
+        <PhMagnifyingGlass class="pointer-events-none absolute top-3 left-3 size-4 text-neutral-500 dark:text-slate-400" aria-hidden="true" />
         <input
           v-model="searchQuery"
           type="text"
           placeholder="Cari izin..."
-          class="w-full h-8 pl-3 pr-16 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-slate-400 transition-colors"
+          class="data-control w-full pl-9 pr-16 placeholder:text-neutral-500 dark:placeholder:text-slate-400"
         />
         <button
           v-if="searchQuery"
@@ -58,8 +59,8 @@
           type="button"
           class="px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
           :class="activeMobileRole === role.key
-            ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100'
-            : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50'"
+            ? 'bg-slate-100 dark:bg-slate-800 text-neutral-900 dark:text-slate-100'
+            : 'text-neutral-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50'"
           @click="activeMobileRole = role.key"
         >
           {{ role.label }}
@@ -68,7 +69,7 @@
     </div>
 
     <!-- Desktop: matriks izin x peran, satu baris per izin (keterangan muncul saat kursor diarahkan) -->
-    <div class="hidden lg:block bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
+    <div class="hidden lg:block bg-white dark:bg-[#111827] rounded-xl border border-neutral-200 dark:border-slate-800 overflow-x-auto">
       <table class="data-table">
         <thead>
           <tr>
@@ -105,7 +106,7 @@
         <tbody>
           <template v-for="group in filteredGroups" :key="group.id">
             <tr>
-              <td colspan="5" class="bg-slate-50 dark:bg-slate-800">
+              <td colspan="5" class="bg-neutral-50 dark:bg-slate-800">
                 <strong>{{ group.title }}</strong>
               </td>
             </tr>
@@ -148,7 +149,7 @@
     </div>
 
     <!-- Mobile: satu peran per tampilan -->
-    <div class="lg:hidden bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800">
+    <div class="lg:hidden bg-white dark:bg-[#111827] rounded-xl border border-neutral-200 dark:border-slate-800">
       <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800">
         <div class="min-w-0">
           <p class="font-medium text-slate-800 dark:text-slate-200">{{ activeRoleObj?.label }}</p>
@@ -157,7 +158,7 @@
         <div v-if="activeMobileRole !== 'Admin SCM'" class="flex items-center gap-1.5 shrink-0 text-xs">
           <button
             type="button"
-            class="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+            class="text-neutral-600 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
             @click="toggleRoleAll(activeMobileRole, true)"
           >
             Semua
@@ -165,7 +166,7 @@
           <span class="text-slate-300 dark:text-slate-700">·</span>
           <button
             type="button"
-            class="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+            class="text-neutral-600 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
             @click="toggleRoleAll(activeMobileRole, false)"
           >
             Kosong
@@ -207,6 +208,7 @@
 </template>
 
 <script setup>
+import { PhMagnifyingGlass, PhArrowCounterClockwise, PhFloppyDisk } from '@phosphor-icons/vue';
 import { ref, computed, onMounted } from 'vue';
 
 import { useTaxStore, DEFAULT_ROLE_PERMISSIONS } from '../store/taxStore';

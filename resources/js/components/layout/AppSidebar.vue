@@ -2,9 +2,9 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  Archive, ChevronRight, Database, History, LayoutDashboard,
-  LogOut, Settings, ShieldCheck, Users,
-} from '@lucide/vue'
+  PhArchive, PhCaretRight, PhDatabase, PhClockCounterClockwise, PhSquaresFour,
+  PhSignOut, PhGear, PhShieldCheck, PhUsers,
+} from '@phosphor-icons/vue'
 
 import {
   Sidebar,
@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/sidebar'
 import { useTaxStore } from '../../store/taxStore'
 
+const emit = defineEmits(['logout'])
 const route = useRoute()
 const router = useRouter()
 const store = useTaxStore()
@@ -58,44 +59,34 @@ function handleUsersMenuClick() {
   router.push({ name: 'users', query: { tab: 'all' } })
 }
 
-async function handleLogout() {
-  store.beginLogout()
-  if (await store.logout()) {
-    await router.replace({ name: 'login' })
-  }
-}
 </script>
 
 <template>
-  <Sidebar collapsible="offcanvas">
-    <!-- Header: nama aplikasi, sejajar dengan tinggi top bar (h-14) -->
-    <SidebarHeader class="h-14 justify-center border-b border-sidebar-border px-4 py-0">
-      <div class="px-1 leading-tight">
-        <p class="truncate text-sm font-semibold tracking-tight text-sidebar-accent-foreground">Supply Chain Management</p>
-        <p class="truncate text-xs text-sidebar-foreground/80">Arsip Dokumen Pajak</p>
-      </div>
+  <Sidebar collapsible="icon">
+    <SidebarHeader class="h-14 justify-center border-b border-sidebar-border px-6 py-0 group-data-[collapsible=icon]:hidden">
+      <span class="truncate text-base font-medium tracking-tight text-sidebar-accent-foreground">Arsip Dokumen Pajak</span>
     </SidebarHeader>
 
     <!-- Navigation Content -->
     <SidebarContent
-      class="pt-1 text-sidebar-accent-foreground
+      class="px-1.5 pt-1 text-sidebar-accent-foreground group-data-[collapsible=icon]:p-0
         [&_[data-sidebar=menu]]:gap-0.5
         [&_[data-sidebar=menu-button]]:h-10 [&_[data-sidebar=menu-button]]:gap-3
         [&_[data-sidebar=menu-button]]:rounded-lg [&_[data-sidebar=menu-button]]:px-3
-        [&_[data-sidebar=menu-button]>svg]:size-[18px] [&_[data-sidebar=menu-button]>svg]:text-sidebar-foreground/75
-        [&_svg]:stroke-[1.5]"
+        [&_[data-sidebar=menu-button]>svg]:size-4 group-data-[collapsible=icon]:[&_[data-sidebar=menu-button]>svg]:size-5 [&_[data-sidebar=menu-button]>svg]:text-sidebar-foreground/75"
     >
       <SidebarGroup>
-        <SidebarGroupLabel class="px-3 text-[11px] font-semibold uppercase tracking-widest text-sidebar-foreground/80">Menu</SidebarGroupLabel>
+        <SidebarGroupLabel class="px-3 text-sm font-medium text-sidebar-foreground/80">Menu</SidebarGroupLabel>
         <SidebarGroupContent>
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton
                 as-child
+                tooltip="Dashboard"
                 :is-active="route.path === '/dashboard'"
               >
                 <router-link to="/dashboard">
-                  <LayoutDashboard aria-hidden="true" />
+                  <PhSquaresFour aria-hidden="true" />
                   <span>Dashboard</span>
                 </router-link>
               </SidebarMenuButton>
@@ -104,10 +95,11 @@ async function handleLogout() {
             <SidebarMenuItem>
               <SidebarMenuButton
                 as-child
+                tooltip="Arsip Program"
                 :is-active="route.path.startsWith('/programs')"
               >
                 <router-link to="/programs">
-                  <Archive aria-hidden="true" />
+                  <PhArchive aria-hidden="true" />
                   <span>Arsip Program</span>
                 </router-link>
               </SidebarMenuButton>
@@ -116,10 +108,11 @@ async function handleLogout() {
             <SidebarMenuItem>
               <SidebarMenuButton
                 as-child
+                tooltip="History"
                 :is-active="route.path === '/history'"
               >
                 <router-link to="/history">
-                  <History aria-hidden="true" />
+                  <PhClockCounterClockwise aria-hidden="true" />
                   <span>History</span>
                 </router-link>
               </SidebarMenuButton>
@@ -127,8 +120,8 @@ async function handleLogout() {
 
             <!-- Logout untuk non-admin (tidak punya grup Administrasi) -->
             <SidebarMenuItem v-if="!isAdmin">
-              <SidebarMenuButton class="cursor-pointer" @click="handleLogout">
-                <LogOut aria-hidden="true" />
+              <SidebarMenuButton tooltip="Logout" class="cursor-pointer" @click="emit('logout')">
+                <PhSignOut aria-hidden="true" />
                 <span>Logout</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -138,7 +131,7 @@ async function handleLogout() {
 
       <!-- Group: Administrasi (Visible for Admin) -->
       <SidebarGroup v-if="isAdmin">
-        <SidebarGroupLabel class="px-3 text-[11px] font-semibold uppercase tracking-widest text-sidebar-foreground/80">Administrasi</SidebarGroupLabel>
+        <SidebarGroupLabel class="px-3 text-sm font-medium text-sidebar-foreground/80">Administrasi</SidebarGroupLabel>
         <SidebarGroupContent>
           <SidebarMenu>
             <!-- Manajemen User (Collapsible Submenu) -->
@@ -148,14 +141,15 @@ async function handleLogout() {
                 :class="{ 'bg-sidebar-primary': route.path === '/users' }"
               >
                 <SidebarMenuButton
+                  tooltip="Manajemen User"
                   :is-active="route.path === '/users'"
                   class="cursor-pointer flex-1 min-w-0 hover:bg-transparent data-[active=true]:bg-transparent"
                   @click="handleUsersMenuClick"
                 >
-                  <Users aria-hidden="true" />
+                  <PhUsers aria-hidden="true" />
                   <span class="truncate">Manajemen User</span>
                 </SidebarMenuButton>
-                <div class="flex shrink-0 items-center">
+                <div class="flex shrink-0 items-center group-data-[collapsible=icon]:hidden">
                   <span
                     v-if="pendingUsersCount > 0"
                     class="flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-950/70 px-1.5 text-xs font-medium text-amber-700 dark:text-amber-300"
@@ -170,7 +164,7 @@ async function handleLogout() {
                     aria-label="Buka atau tutup submenu Manajemen User"
                     @click="isUsersSubmenuOpen = !isUsersSubmenuOpen"
                   >
-                    <ChevronRight
+                    <PhCaretRight
                       aria-hidden="true"
                       class="size-4 motion-safe:transition-transform"
                       :class="{ 'rotate-90': isUsersSubmenuOpen }"
@@ -229,10 +223,11 @@ async function handleLogout() {
             <SidebarMenuItem>
               <SidebarMenuButton
                 as-child
+                tooltip="Hak Akses & Role"
                 :is-active="route.path === '/permissions'"
               >
                 <router-link to="/permissions">
-                  <ShieldCheck aria-hidden="true" />
+                  <PhShieldCheck aria-hidden="true" />
                   <span>Hak Akses & Role</span>
                 </router-link>
               </SidebarMenuButton>
@@ -241,10 +236,11 @@ async function handleLogout() {
             <SidebarMenuItem>
               <SidebarMenuButton
                 as-child
+                tooltip="Data Master"
                 :is-active="route.path === '/master-data'"
               >
                 <router-link to="/master-data">
-                  <Database aria-hidden="true" />
+                  <PhDatabase aria-hidden="true" />
                   <span>Data Master</span>
                 </router-link>
               </SidebarMenuButton>
@@ -253,18 +249,19 @@ async function handleLogout() {
             <SidebarMenuItem>
               <SidebarMenuButton
                 as-child
+                tooltip="Pengaturan"
                 :is-active="route.path === '/settings'"
               >
                 <router-link to="/settings">
-                  <Settings aria-hidden="true" />
+                  <PhGear aria-hidden="true" />
                   <span>Pengaturan</span>
                 </router-link>
               </SidebarMenuButton>
             </SidebarMenuItem>
 
             <SidebarMenuItem>
-              <SidebarMenuButton class="cursor-pointer" @click="handleLogout">
-                <LogOut aria-hidden="true" />
+              <SidebarMenuButton tooltip="Logout" class="cursor-pointer" @click="emit('logout')">
+                <PhSignOut aria-hidden="true" />
                 <span>Logout</span>
               </SidebarMenuButton>
             </SidebarMenuItem>

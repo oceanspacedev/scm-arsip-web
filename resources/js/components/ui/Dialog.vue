@@ -10,7 +10,7 @@
     >
       <div
         v-if="open"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#17201E]/40 dark:bg-black/70 backdrop-blur-[2px]"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/40 dark:bg-black/70 backdrop-blur-[2px]"
         @click.self="handleBackdropClick"
       >
         <Transition
@@ -21,40 +21,41 @@
           leave-from-class="opacity-100 scale-100 translate-y-0"
           leave-to-class="opacity-0 scale-98 translate-y-2"
         >
-          <div
+          <div role="dialog" aria-modal="true" :aria-labelledby="titleId"
             :class="[
-              'w-full bg-white dark:bg-[#111827] rounded-lg border border-[#DDE4E1] dark:border-slate-800 shadow-xl overflow-hidden flex flex-col max-h-[90vh]',
+              'kumo-dialog w-full overflow-hidden flex flex-col max-h-[90dvh]',
               maxWidthClass
             ]"
           >
             <!-- Header -->
-            <div class="px-6 py-4 border-b border-[#DDE4E1] dark:border-slate-800 flex items-center justify-between bg-white dark:bg-[#111827] shrink-0">
-              <div>
-                <h3 class="text-base font-semibold text-[#17201E] dark:text-slate-100">
+            <div class="flex shrink-0 items-start justify-between gap-4 px-5 pt-5">
+              <div class="min-w-0 wrap-anywhere">
+                <h3 :id="titleId" class="flex items-center gap-2 text-base font-semibold tracking-tight">
+                  <slot name="icon" />
                   {{ title }}
                 </h3>
-                <p v-if="description" class="text-xs text-[#66736F] dark:text-slate-400 mt-0.5">
+                <p v-if="description" class="text-xs text-neutral-600 dark:text-slate-400 mt-0.5">
                   {{ description }}
                 </p>
               </div>
               <button
                 type="button"
-                class="text-[#66736F] dark:text-slate-400 hover:text-[#17201E] dark:hover:text-slate-100 p-1.5 rounded-md hover:bg-[#F4F6F5] dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                class="kumo-action kumo-ghost -mt-1 -mr-1 size-8 px-0"
                 @click="close"
               >
-                Tutup
+                <PhX class="size-4" aria-hidden="true" /><span class="sr-only">Tutup</span>
               </button>
             </div>
 
             <!-- Body -->
-            <div class="px-6 py-5 overflow-y-auto flex-1 text-slate-800 dark:text-slate-200">
+            <div class="px-5 py-5 overflow-y-auto flex-1 text-slate-800 dark:text-slate-200">
               <slot />
             </div>
 
             <!-- Footer -->
             <div
               v-if="$slots.footer"
-              class="px-6 py-3.5 border-t border-[#DDE4E1] dark:border-slate-800 bg-[#FAFBFA] dark:bg-slate-900/60 flex flex-wrap items-center justify-end gap-2.5 shrink-0"
+              class="kumo-dialog-actions"
             >
               <slot name="footer" />
             </div>
@@ -66,7 +67,8 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, watch } from 'vue';
+import { PhX } from '@phosphor-icons/vue';
+import { computed, onMounted, onUnmounted, useId, watch } from 'vue';
 
 const props = defineProps({
   open: {
@@ -93,6 +95,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:open', 'close']);
 
+const titleId = useId();
 const maxWidthClass = computed(() => props.maxWidth);
 
 function close() {

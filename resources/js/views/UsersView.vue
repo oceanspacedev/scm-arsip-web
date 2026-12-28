@@ -1,12 +1,12 @@
 <template>
-  <div class="space-y-4 sm:space-y-6">
+  <div class="space-y-4">
     <!-- Page Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+    <div class="mb-7 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
       <div>
-        <h1 class="page-title text-slate-900 dark:text-slate-100">
+        <h1 class="page-title text-neutral-900 dark:text-slate-100">
           Manajemen User
         </h1>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 sm:mt-1">
+        <p class="text-neutral-600 dark:text-slate-400 mt-0.5 sm:mt-1">
           Kelola akses personel divisi SCM dan Tim Pajak
         </p>
       </div>
@@ -15,9 +15,9 @@
       <div class="flex flex-col items-center gap-2.5 w-full sm:w-auto sm:flex-row">
         <router-link
           to="/permissions"
-          class="h-8.5 px-3 w-full sm:w-auto justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-xs transition-colors cursor-pointer flex items-center gap-1.5"
+          class="h-10 px-3 w-full sm:w-auto justify-center rounded-lg border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-xs transition-colors cursor-pointer flex items-center gap-1.5"
         >
-          <span>Atur Hak Akses Role</span>
+          <PhShieldCheck aria-hidden="true" class="size-4" /><span>Atur Hak Akses Role</span>
         </router-link>
 
         <button
@@ -25,18 +25,18 @@
           class="btn-add w-full sm:w-auto"
           @click="openAddModal"
         >
-          <span>Tambah User</span>
+          <PhPlus aria-hidden="true" class="size-4" /><span>Tambah User</span>
         </button>
       </div>
     </div>
 
     <!-- Filter Tabs & Stats -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 text-xs">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-200 dark:border-slate-800 text-xs">
       <div class="flex gap-4 sm:gap-6 overflow-x-auto pb-2 -mb-px no-scrollbar">
         <button
           type="button"
           class="pb-2 border-b-2 font-medium transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap"
-          :class="activeFilter === 'all' ? 'border-slate-900 text-slate-900 dark:border-slate-100 dark:text-slate-100' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'"
+          :class="activeFilter === 'all' ? 'border-slate-900 text-neutral-900 dark:border-slate-100 dark:text-slate-100' : 'border-transparent text-neutral-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'"
           @click="setActiveFilter('all')"
         >
           <span>Semua User</span>
@@ -48,7 +48,7 @@
         <button
           type="button"
           class="pb-2 border-b-2 font-medium transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap"
-          :class="activeFilter === 'pending' ? 'border-slate-900 text-slate-900 dark:border-slate-100 dark:text-slate-100' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'"
+          :class="activeFilter === 'pending' ? 'border-slate-900 text-neutral-900 dark:border-slate-100 dark:text-slate-100' : 'border-transparent text-neutral-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'"
           @click="setActiveFilter('pending')"
         >
           <span>Menunggu ACC</span>
@@ -63,7 +63,7 @@
         <button
           type="button"
           class="pb-2 border-b-2 font-medium transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap"
-          :class="activeFilter === 'approved' ? 'border-slate-900 text-slate-900 dark:border-slate-100 dark:text-slate-100' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'"
+          :class="activeFilter === 'approved' ? 'border-slate-900 text-neutral-900 dark:border-slate-100 dark:text-slate-100' : 'border-transparent text-neutral-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'"
           @click="setActiveFilter('approved')"
         >
           <span>Aktif</span>
@@ -74,18 +74,19 @@
       </div>
 
       <!-- Search Input -->
-      <div class="relative w-full sm:w-64 pb-2">
+      <div class="relative w-full sm:w-72 pb-2">
+        <PhMagnifyingGlass class="pointer-events-none absolute top-3 left-3 size-4 text-neutral-500 dark:text-slate-400" aria-hidden="true" />
         <input
           v-model="searchQuery"
           type="text"
           placeholder="Cari nama, email, atau no. WA..."
-          class="w-full h-8.5 px-3 text-xs rounded-lg border border-slate-200 dark:border-slate-700 focus:border-slate-400 dark:focus:border-slate-500 focus:ring-1 focus:ring-slate-300 dark:focus:ring-slate-600 focus:outline-hidden transition-colors placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+          class="data-control w-full pl-9 pr-16 placeholder:text-neutral-500 dark:placeholder:text-slate-400"
         />
       </div>
     </div>
 
     <!-- Desktop Users Table (hidden md:block) -->
-    <div class="hidden md:block bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+    <div class="hidden md:block bg-white dark:bg-[#111827] rounded-xl border border-neutral-200 dark:border-slate-800 overflow-hidden">
       <div class="overflow-x-auto">
         <table class="data-table user-table">
           <thead>
@@ -135,7 +136,7 @@
                     v-if="user.status === 'pending'"
                     type="button"
                     :disabled="processingId === user.id"
-                    class="h-7 px-2.5 rounded-md transition-colors cursor-pointer disabled:opacity-60 flex items-center gap-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
+                    class="h-7 px-2.5 rounded-md transition-colors cursor-pointer disabled:opacity-60 flex items-center gap-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-neutral-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
                     @click="handleApprove(user)"
                   >
                     <span v-if="processingId === user.id" class="w-3 h-3 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin"></span>
@@ -147,7 +148,7 @@
                     v-else-if="user.status === 'approved'"
                     type="button"
                     :disabled="processingId === user.id"
-                    class="h-7 px-2.5 rounded-md hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+                    class="h-7 px-2.5 rounded-md hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 border border-neutral-200 dark:border-slate-700 transition-colors cursor-pointer disabled:opacity-50"
                     @click="handleReject(user)"
                   >
                     Nonaktifkan
@@ -158,7 +159,7 @@
                     v-else
                     type="button"
                     :disabled="processingId === user.id"
-                    class="h-7 px-2.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+                    class="h-7 px-2.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 border border-neutral-200 dark:border-slate-700 transition-colors cursor-pointer disabled:opacity-50"
                     @click="handleApprove(user)"
                   >
                     Aktifkan
@@ -172,7 +173,7 @@
                     title="Ubah Pengguna"
                     :aria-label="'Ubah ' + user.name"
                   >
-                    <SquarePen aria-hidden="true" />
+                    <PhNotePencil aria-hidden="true" />
                   </button>
 
                   <button
@@ -183,7 +184,7 @@
                     title="Hapus Akun"
                     :aria-label="'Hapus akun ' + user.name"
                   >
-                    <Trash2 aria-hidden="true" />
+                    <PhTrash aria-hidden="true" />
                   </button>
                 </div>
                 <span v-else class="text-slate-400">
@@ -208,17 +209,17 @@
       <div
         v-for="user in filteredList"
         :key="user.id"
-        class="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 space-y-3 transition-colors"
+        class="bg-white dark:bg-[#111827] rounded-xl border border-neutral-200 dark:border-slate-800 p-3.5 sm:p-4 space-y-3 transition-colors"
       >
         <!-- Card Top: Name, Role & Status -->
         <div class="flex items-start justify-between gap-2.5">
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="min-w-0">
-              <h3 class="font-semibold text-sm text-slate-900 dark:text-slate-100 truncate leading-tight">
+              <h3 class="font-semibold text-sm text-neutral-900 dark:text-slate-100 truncate leading-tight">
                 {{ user.name }}
               </h3>
               <div class="flex items-center gap-1.5 mt-0.5">
-                <span class="px-2 py-0.5 rounded text-xs font-medium bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                <span class="px-2 py-0.5 rounded text-xs font-medium bg-slate-100 dark:bg-slate-800 border border-neutral-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
                   {{ user.role }}
                 </span>
               </div>
@@ -232,13 +233,13 @@
         </div>
 
         <!-- Card Middle: Contact & Info -->
-        <div class="rounded-lg p-2.5 space-y-1.5 text-xs text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800">
+        <div class="rounded-lg p-2.5 space-y-1.5 text-xs text-slate-600 dark:text-slate-400 border border-neutral-200 dark:border-slate-800">
           <div class="flex items-center gap-2 truncate">
-            <span class="font-mono text-xs truncate select-all text-slate-700 dark:text-slate-300">{{ user.email }}</span>
+            <span class="text-xs truncate select-all text-slate-700 dark:text-slate-300">{{ user.email }}</span>
           </div>
 
           <div v-if="user.phone" class="flex items-center gap-2 truncate">
-            <span class="font-mono text-xs text-slate-700 dark:text-slate-300">{{ user.phone }}</span>
+            <span class="text-xs text-slate-700 dark:text-slate-300">{{ user.phone }}</span>
           </div>
 
           <div class="flex items-center gap-2 text-slate-400 dark:text-slate-500 text-xs">
@@ -260,7 +261,7 @@
               <button
                 type="button"
                 :disabled="processingId === user.id"
-                class="h-7 px-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1 disabled:opacity-50"
+                class="h-7 px-2 rounded-md border border-neutral-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1 disabled:opacity-50"
                 @click="openEditModal(user)"
                 title="Ubah Pengguna"
               >
@@ -270,7 +271,7 @@
               <button
                 type="button"
                 :disabled="processingId === user.id"
-                class="h-7 px-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-rose-400 hover:bg-red-50 dark:hover:bg-rose-950/40 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1 disabled:opacity-50"
+                class="h-7 px-2 rounded-md border border-neutral-200 dark:border-slate-700 text-neutral-600 dark:text-slate-400 hover:text-red-600 dark:hover:text-rose-400 hover:bg-red-50 dark:hover:bg-rose-950/40 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1 disabled:opacity-50"
                 @click="promptDelete(user)"
                 title="Hapus Akun"
               >
@@ -284,7 +285,7 @@
                 v-if="user.status === 'pending'"
                 type="button"
                 :disabled="processingId === user.id"
-                class="h-7 px-3 rounded-md text-xs font-medium transition-colors cursor-pointer disabled:opacity-60 flex items-center gap-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
+                class="h-7 px-3 rounded-md text-xs font-medium transition-colors cursor-pointer disabled:opacity-60 flex items-center gap-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-neutral-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
                 @click="handleApprove(user)"
               >
                 <span v-if="processingId === user.id" class="w-3 h-3 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin"></span>
@@ -296,7 +297,7 @@
                 v-else-if="user.status === 'approved'"
                 type="button"
                 :disabled="processingId === user.id"
-                class="h-7 px-2.5 rounded-md text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                class="h-7 px-2.5 rounded-md text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 border border-neutral-200 dark:border-slate-700 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
                 @click="handleReject(user)"
               >
                 Nonaktifkan
@@ -307,7 +308,7 @@
                 v-else
                 type="button"
                 :disabled="processingId === user.id"
-                class="h-7 px-3 rounded-md text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                class="h-7 px-3 rounded-md text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-neutral-200 dark:border-slate-700 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1"
                 @click="handleApprove(user)"
               >
                 <span>Aktifkan</span>
@@ -320,7 +321,7 @@
       <!-- Empty State Mobile -->
       <div
         v-if="filteredList.length === 0"
-        class="bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 p-8 text-center text-slate-400 dark:text-slate-500"
+        class="bg-white dark:bg-[#111827] rounded-xl border border-neutral-200 dark:border-slate-800 p-8 text-center text-slate-400 dark:text-slate-500"
       >
         <p class="font-medium text-slate-600 dark:text-slate-300 text-xs">Tidak ada data pengguna yang sesuai.</p>
       </div>
@@ -333,14 +334,14 @@
         class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs"
         @click.self="isAddModalOpen = false"
       >
-        <div class="w-full max-w-md bg-white dark:bg-[#111827] rounded-xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[92vh] flex flex-col">
+        <div class="w-full max-w-md bg-white dark:bg-[#111827] rounded-xl shadow-xl border border-neutral-200 dark:border-slate-800 overflow-hidden max-h-[92vh] flex flex-col">
           <!-- Modal Header -->
-          <div class="px-5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-[#111827] shrink-0">
+          <div class="px-5 sm:px-6 py-3.5 sm:py-4 border-b border-neutral-200 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-[#111827] shrink-0">
             <div>
-              <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <h3 class="text-sm font-semibold text-neutral-900 dark:text-slate-100">
                 Tambah User Baru
               </h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p class="text-xs text-neutral-600 dark:text-slate-400 mt-0.5">
                 Tambahkan personel internal untuk akses SCM TaxVault
               </p>
             </div>
@@ -355,15 +356,10 @@
 
           <!-- Form Body -->
           <form @submit.prevent="submitAddUser" class="p-5 sm:p-6 space-y-3.5 overflow-y-auto flex-1 text-xs">
-            <div
-              v-if="addError"
-              class="p-2.5 rounded-lg bg-red-50 dark:bg-rose-950/60 border border-red-200 dark:border-rose-900 text-xs text-red-700 dark:text-rose-300 flex items-center gap-2"
-            >
-              <span>{{ addError }}</span>
-            </div>
+            <KumoNotice v-if="addError" type="error">{{ addError }}</KumoNotice>
 
             <div class="space-y-1">
-              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label class="block font-medium text-slate-700 dark:text-slate-300">
                 Nama Lengkap <span class="text-red-500">*</span>
               </label>
               <input
@@ -371,13 +367,13 @@
                 type="text"
                 placeholder="Contoh: Budi Santoso"
                 required
-                class="w-full h-8.5 px-3 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:border-slate-500 focus:ring-1 focus:ring-slate-300 dark:focus:ring-slate-600 focus:outline-hidden transition-colors placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                class="w-full h-8.5 px-3 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-slate-500 focus:ring-1 focus:ring-blue-500/20 dark:focus:ring-slate-600 focus:outline-hidden transition-colors placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div class="space-y-1">
-                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                <label class="block font-medium text-slate-700 dark:text-slate-300">
                   Email <span class="text-red-500">*</span>
                 </label>
                 <input
@@ -385,41 +381,32 @@
                   type="email"
                   placeholder="nama@perusahaan.com"
                   required
-                  class="w-full h-8.5 px-3 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:border-slate-500 focus:ring-1 focus:ring-slate-300 dark:focus:ring-slate-600 focus:outline-hidden transition-colors placeholder:text-slate-400 dark:placeholder:text-slate-500 font-mono"
+                  class="w-full h-8.5 px-3 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-slate-500 focus:ring-1 focus:ring-blue-500/20 dark:focus:ring-slate-600 focus:outline-hidden transition-colors placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 />
               </div>
 
               <div class="space-y-1">
-                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                <label class="block font-medium text-slate-700 dark:text-slate-300">
                   Nomor WhatsApp
                 </label>
                 <input
                   v-model="addForm.phone"
                   type="text"
                   placeholder="081234567890"
-                  class="w-full h-8.5 px-3 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:border-slate-500 focus:ring-1 focus:ring-slate-300 dark:focus:ring-slate-600 focus:outline-hidden transition-colors placeholder:text-slate-400 dark:placeholder:text-slate-500 font-mono"
+                  class="w-full h-8.5 px-3 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-slate-500 focus:ring-1 focus:ring-blue-500/20 dark:focus:ring-slate-600 focus:outline-hidden transition-colors placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 />
               </div>
             </div>
 
             <div class="space-y-1">
-              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label class="block font-medium text-slate-700 dark:text-slate-300">
                 Peran / Role <span class="text-red-500">*</span>
               </label>
-              <select
-                v-model="addForm.role"
-                required
-                class="w-full h-8.5 px-3 text-xs rounded-lg border border-slate-300 dark:border-slate-700 focus:border-slate-500 focus:ring-1 focus:ring-slate-300 dark:focus:ring-slate-600 focus:outline-hidden transition-colors bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-medium"
-              >
-                <option value="Admin SCM">Admin SCM</option>
-                <option value="Staff Gudang">Staff Gudang</option>
-                <option value="Staff Finance">Staff Finance</option>
-                <option value="Staff SCM">Staff SCM</option>
-              </select>
+              <KumoSelect v-model="addForm.role" label="Peran / Role" :options="userRoles" required class="h-8.5 w-full" />
             </div>
 
             <div class="space-y-1">
-              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label class="block font-medium text-slate-700 dark:text-slate-300">
                 Kata Sandi <span class="text-red-500">*</span>
               </label>
               <input
@@ -428,7 +415,7 @@
                 placeholder="Minimal 6 karakter"
                 required
                 minlength="6"
-                class="w-full h-8.5 px-3 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:border-slate-500 focus:ring-1 focus:ring-slate-300 dark:focus:ring-slate-600 focus:outline-hidden transition-colors placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                class="w-full h-8.5 px-3 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-slate-500 focus:ring-1 focus:ring-blue-500/20 dark:focus:ring-slate-600 focus:outline-hidden transition-colors placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
             </div>
 
@@ -436,7 +423,7 @@
             <div class="pt-3 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800 shrink-0">
               <button
                 type="button"
-                class="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                class="px-3.5 py-2 rounded-lg border border-neutral-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 @click="isAddModalOpen = false"
               >
                 Batal
@@ -463,14 +450,14 @@
         class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs"
         @click.self="isEditModalOpen = false"
       >
-        <div class="w-full max-w-md bg-white dark:bg-[#111827] rounded-xl shadow-xl border border-slate-200 dark:border-slate-800 overflow-hidden max-h-[92vh] flex flex-col">
+        <div class="w-full max-w-md bg-white dark:bg-[#111827] rounded-xl shadow-xl border border-neutral-200 dark:border-slate-800 overflow-hidden max-h-[92vh] flex flex-col">
           <!-- Modal Header -->
-          <div class="px-5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-[#111827] shrink-0">
+          <div class="px-5 sm:px-6 py-3.5 sm:py-4 border-b border-neutral-200 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-[#111827] shrink-0">
             <div>
-              <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <h3 class="text-sm font-semibold text-neutral-900 dark:text-slate-100">
                 Ubah Data Pengguna
               </h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p class="text-xs text-neutral-600 dark:text-slate-400 mt-0.5">
                 Perbarui informasi akun, hak akses, dan status pengguna
               </p>
             </div>
@@ -485,86 +472,64 @@
 
           <!-- Form Body -->
           <form @submit.prevent="submitEditUser" class="p-5 sm:p-6 space-y-3.5 overflow-y-auto flex-1 text-xs">
-            <div
-              v-if="editError"
-              class="p-2.5 rounded-lg bg-red-50 dark:bg-rose-950/60 border border-red-200 dark:border-rose-900 text-xs text-red-700 dark:text-rose-300 flex items-center gap-2"
-            >
-              <span>{{ editError }}</span>
-            </div>
+            <KumoNotice v-if="editError" type="error">{{ editError }}</KumoNotice>
 
             <div class="space-y-1">
-              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label class="block font-medium text-slate-700 dark:text-slate-300">
                 Nama Lengkap <span class="text-red-500">*</span>
               </label>
               <input
                 v-model="editForm.name"
                 type="text"
                 required
-                class="w-full h-8.5 px-3 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:border-slate-500 focus:ring-1 focus:ring-slate-300 dark:focus:ring-slate-600 focus:outline-hidden transition-colors"
+                class="w-full h-8.5 px-3 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-slate-500 focus:ring-1 focus:ring-blue-500/20 dark:focus:ring-slate-600 focus:outline-hidden transition-colors"
               />
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div class="space-y-1">
-                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                <label class="block font-medium text-slate-700 dark:text-slate-300">
                   Email <span class="text-red-500">*</span>
                 </label>
                 <input
                   v-model="editForm.email"
                   type="email"
                   required
-                  class="w-full h-8.5 px-3 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:border-slate-500 focus:ring-1 focus:ring-slate-300 dark:focus:ring-slate-600 focus:outline-hidden transition-colors font-mono"
+                  class="w-full h-8.5 px-3 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-slate-500 focus:ring-1 focus:ring-blue-500/20 dark:focus:ring-slate-600 focus:outline-hidden transition-colors"
                 />
               </div>
 
               <div class="space-y-1">
-                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                <label class="block font-medium text-slate-700 dark:text-slate-300">
                   Nomor WhatsApp
                 </label>
                 <input
                   v-model="editForm.phone"
                   type="text"
                   placeholder="081234567890"
-                  class="w-full h-8.5 px-3 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:border-slate-500 focus:ring-1 focus:ring-slate-300 dark:focus:ring-slate-600 focus:outline-hidden transition-colors font-mono"
+                  class="w-full h-8.5 px-3 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-slate-500 focus:ring-1 focus:ring-blue-500/20 dark:focus:ring-slate-600 focus:outline-hidden transition-colors"
                 />
               </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div class="space-y-1">
-                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                <label class="block font-medium text-slate-700 dark:text-slate-300">
                   Peran / Role <span class="text-red-500">*</span>
                 </label>
-                <select
-                  v-model="editForm.role"
-                  required
-                  class="w-full h-8.5 px-3 text-xs rounded-lg border border-slate-300 dark:border-slate-700 focus:border-slate-500 focus:ring-1 focus:ring-slate-300 dark:focus:ring-slate-600 focus:outline-hidden transition-colors bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-medium"
-                >
-                  <option value="Admin SCM">Admin SCM</option>
-                  <option value="Staff Gudang">Staff Gudang</option>
-                  <option value="Staff Finance">Staff Finance</option>
-                  <option value="Staff SCM">Staff SCM</option>
-                </select>
+                <KumoSelect v-model="editForm.role" label="Peran / Role" :options="userRoles" required class="h-8.5 w-full" />
               </div>
 
               <div class="space-y-1">
-                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                <label class="block font-medium text-slate-700 dark:text-slate-300">
                   Status Akun <span class="text-red-500">*</span>
                 </label>
-                <select
-                  v-model="editForm.status"
-                  required
-                  class="w-full h-8.5 px-3 text-xs rounded-lg border border-slate-300 dark:border-slate-700 focus:border-slate-500 focus:ring-1 focus:ring-slate-300 dark:focus:ring-slate-600 focus:outline-hidden transition-colors bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-medium"
-                >
-                  <option value="approved">Aktif (Approved)</option>
-                  <option value="pending">Menunggu ACC (Pending)</option>
-                  <option value="rejected">Nonaktif (Rejected)</option>
-                </select>
+                <KumoSelect v-model="editForm.status" label="Status akun" :options="accountStatuses" required class="h-8.5 w-full" />
               </div>
             </div>
 
             <div class="space-y-1">
-              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label class="block font-medium text-slate-700 dark:text-slate-300">
                 Ganti Kata Sandi (Opsional)
               </label>
               <input
@@ -572,7 +537,7 @@
                 type="password"
                 placeholder="Kosongkan jika tidak ingin mengubah sandi"
                 minlength="6"
-                class="w-full h-8.5 px-3 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:border-slate-500 focus:ring-1 focus:ring-slate-300 dark:focus:ring-slate-600 focus:outline-hidden transition-colors placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                class="w-full h-8.5 px-3 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-slate-500 focus:ring-1 focus:ring-blue-500/20 dark:focus:ring-slate-600 focus:outline-hidden transition-colors placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
             </div>
 
@@ -581,7 +546,7 @@
               <button
                 type="button"
                 :disabled="isEditing"
-                class="px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50"
+                class="px-3.5 py-2 rounded-lg border border-neutral-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50"
                 @click="isEditModalOpen = false"
               >
                 Batal
@@ -602,69 +567,37 @@
     </Teleport>
 
     <!-- Custom In-App Confirmation Modal for Delete -->
-    <Teleport to="body">
-      <div
-        v-if="userToDelete"
-        class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/40 dark:bg-slate-950/80 backdrop-blur-xs"
-        @click.self="userToDelete = null"
-      >
-        <div class="w-full max-w-sm bg-white dark:bg-[#111827] rounded-xl shadow-xl border border-slate-200 dark:border-slate-800 p-5 text-center space-y-3.5">
-
-          <div class="space-y-1">
-            <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100">
-              Hapus Akun Pengguna?
-            </h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">
-              Apakah Anda yakin ingin menghapus akun <strong class="text-slate-800 dark:text-slate-200">{{ userToDelete.name }}</strong>?
-            </p>
-          </div>
-
-          <div class="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-lg border border-slate-200 dark:border-slate-800 text-left text-xs space-y-1 text-slate-600 dark:text-slate-300">
-            <div class="flex justify-between">
-              <span class="text-slate-500 dark:text-slate-400">Email:</span>
-              <span class="font-mono text-slate-800 dark:text-slate-200 text-xs truncate max-w-[180px]">{{ userToDelete.email }}</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-500 dark:text-slate-400">Peran:</span>
-              <span class="font-medium text-slate-800 dark:text-slate-200">{{ userToDelete.role }}</span>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5 pt-1">
-            <button
-              type="button"
-              class="w-full py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium text-xs transition-colors cursor-pointer"
-              @click="userToDelete = null"
-              :disabled="processingId === userToDelete.id"
-            >
-              Batal
-            </button>
-
-            <button
-              type="button"
-              class="w-full py-2 rounded-lg font-medium text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5 bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40"
-              @click="confirmDelete"
-              :disabled="processingId === userToDelete.id"
-            >
-              <span v-if="processingId === userToDelete.id" class="w-3.5 h-3.5 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin"></span>
-              <span v-else>Ya, Hapus</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
+    <ConfirmDialog v-if="userToDelete" title="Hapus akun pengguna?" close-on-backdrop
+      :busy="processingId === userToDelete.id" @cancel="userToDelete = null" @confirm="confirmDelete">
+      Apakah Anda yakin ingin menghapus akun <strong>{{ userToDelete.name }}</strong>?
+      <template #details>
+        <dt>Email</dt><dd>{{ userToDelete.email }}</dd>
+        <dt>Peran</dt><dd>{{ userToDelete.role }}</dd>
+      </template>
+    </ConfirmDialog>
   </div>
 </template>
 
 <script setup>
+import KumoNotice from '@/components/ui/KumoNotice.vue';
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
+import KumoSelect from '@/components/ui/KumoSelect.vue';
+import { PhMagnifyingGlass, PhPlus, PhShieldCheck } from '@phosphor-icons/vue';
 import { ref, computed, reactive, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { SquarePen, Trash2 } from '@lucide/vue';
+import { PhNotePencil, PhTrash } from '@phosphor-icons/vue';
 
 import { useTaxStore } from '../store/taxStore';
 
 const route = useRoute();
 const router = useRouter();
+const userRoles = ['Admin SCM', 'Staff Gudang', 'Staff Finance', 'Staff SCM'];
+const accountStatuses = [
+  { value: 'approved', label: 'Aktif (Approved)' },
+  { value: 'pending', label: 'Menunggu ACC (Pending)' },
+  { value: 'rejected', label: 'Nonaktif (Rejected)' },
+];
+
 const store = useTaxStore();
 
 onMounted(() => {

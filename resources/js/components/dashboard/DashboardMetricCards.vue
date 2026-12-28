@@ -1,15 +1,21 @@
 <template>
-  <dl class="grid grid-cols-1 gap-3 @[325px]/dashboard:grid-cols-2 @[850px]/dashboard:grid-cols-4 @[1000px]/dashboard:gap-4">
-    <div v-for="card in cards" :key="card.label" class="@container rounded-xl border border-slate-200 bg-white p-3 @[450px]/dashboard:p-4 dark:border-slate-800 dark:bg-gray-900">
-      <dt class="text-xs font-medium text-slate-600 dark:text-slate-300">{{ card.label }}</dt>
-      <dd class="my-1.5 text-[clamp(0.875rem,9cqw,1.375rem)] font-semibold tracking-tight text-slate-900 tabular-nums dark:text-white">
-        <template v-if="card.amount !== undefined">
-          <span aria-hidden="true">{{ formatRupiah(card.amount * progress) }}</span>
-          <span class="sr-only">{{ card.value }}</span>
-        </template>
-        <template v-else>{{ card.value }}</template>
+  <dl class="grid grid-cols-1 gap-3 @[480px]/dashboard:grid-cols-2 @[976px]/dashboard:grid-cols-4 @[1100px]/dashboard:gap-4">
+    <div v-for="card in cards" :key="card.label"
+      class="grid min-w-0 grid-cols-[auto_1fr] grid-rows-[auto_1fr] rounded-xl border border-neutral-200 bg-neutral-50 shadow-xs @[480px]/dashboard:grid-cols-1 dark:border-slate-700 dark:bg-slate-800">
+      <dt class="self-center px-4 py-2.5 text-ui font-medium text-neutral-700 dark:text-slate-200">
+        {{ card.label }}
+      </dt>
+      <dd class="col-span-full row-start-2 flex min-w-0 flex-col justify-center rounded-[11px] bg-white px-4 py-3 shadow-[0_-1px_0_rgb(0_0_0/0.06)] dark:bg-slate-900 dark:shadow-[0_-1px_0_rgb(255_255_255/0.08)]">
+        <div class="text-2xl font-semibold tracking-tight tabular-nums wrap-anywhere text-neutral-950 dark:text-white">
+          <template v-if="card.amount !== undefined">
+            <span aria-hidden="true">{{ formatRupiah(card.amount * progress) }}</span>
+            <span class="sr-only">{{ card.value }}</span>
+          </template>
+          <template v-else>{{ card.value }}</template>
+        </div>
+        <span class="dashboard-caption hidden @[480px]/dashboard:block">{{ card.note }}</span>
       </dd>
-      <dd class="hidden @[450px]/dashboard:block text-xs text-slate-500 dark:text-slate-400">{{ card.note }}</dd>
+      <dd class="self-center pr-4 text-right text-xs text-neutral-600 @[480px]/dashboard:hidden dark:text-slate-400">{{ card.note }}</dd>
     </div>
   </dl>
 </template>

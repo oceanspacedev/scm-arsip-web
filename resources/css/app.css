@@ -4,10 +4,14 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-    --font-sans: 'Roboto', Arial, sans-serif;
+    --font-sans: "Geist Variable", "Geist", sans-serif;
     --font-mono: var(--font-sans);
-    --text-xs: 0.8125rem;
-    --text-xs--line-height: 1.5;
+    --text-ui: 0.8125rem;
+    --text-ui--line-height: 1.25rem;
+    --text-menu: 0.9375rem;
+    --text-menu--line-height: 1.25rem;
+    --text-login: 1.75rem;
+    --text-login--line-height: 1.25;
 }
 
 @layer base {
@@ -31,8 +35,12 @@
         font-family: var(--font-sans);
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
-        font-size: 0.875rem;
+        font-size: 1rem;
         line-height: 1.55;
+    }
+
+    option {
+        @apply text-ui;
     }
 
     .tabular-nums {
@@ -141,7 +149,7 @@ button, a, input, select, textarea {
     outline-color: rgb(37 99 235 / 0.5);
   }
   body {
-    background-color: #F8FAFC;
+    background-color: #fff;
     color: #0F172A;
   }
   .dark body {
@@ -160,24 +168,46 @@ button, a, input, select, textarea {
 }
 
 @layer components {
+    .kumo-dialog {
+        @apply rounded-xl bg-white text-neutral-900 shadow-xl ring-1 ring-black/10 dark:bg-slate-900 dark:text-slate-100 dark:ring-white/15;
+    }
+
+    .kumo-dialog-actions {
+        @apply flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-neutral-200 bg-neutral-50 px-5 py-3 dark:border-slate-700 dark:bg-slate-800/60;
+    }
+
+    .kumo-action {
+        @apply inline-flex min-h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-ui font-medium whitespace-nowrap text-neutral-800 shadow-xs transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700;
+    }
+
+    .kumo-action.kumo-danger {
+        @apply border-rose-700 bg-rose-600 text-white hover:bg-rose-700 dark:border-rose-500;
+    }
+
+    .kumo-action.kumo-ghost {
+        @apply border-transparent bg-transparent text-neutral-600 shadow-none hover:bg-neutral-100 hover:text-neutral-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white;
+    }
+
+    .kumo-action.kumo-ghost.kumo-delete {
+        @apply hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/50 dark:hover:text-rose-300;
+    }
+
     .btn-add,
     .btn-save {
-        @apply inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#198754] px-5 py-2 text-sm whitespace-nowrap text-white transition-colors hover:bg-[#157347] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#198754] disabled:cursor-not-allowed disabled:opacity-60;
+        @apply inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#1269ed] bg-linear-to-b from-[#428aff] to-[#0867ef] px-3.5 py-2 text-sm font-medium whitespace-nowrap text-white shadow-xs inset-shadow-[0_1px_0_#ffffff45] transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60;
     }
 
     .page-title {
-        font-size: 1rem;
-        font-weight: 500;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        line-height: 1.5;
+        @apply text-2xl font-semibold leading-tight tracking-tight text-neutral-900 dark:text-slate-100;
         overflow-wrap: anywhere;
     }
 
     .page-title + p {
-        font-size: 0.875rem;
-        line-height: 1.5;
-        margin-top: 0.25rem;
+        @apply mt-1.5 text-xs leading-normal text-neutral-600 dark:text-slate-400;
+    }
+
+    .page-button {
+        @apply inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-neutral-200 text-neutral-700 enabled:hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:text-slate-200 dark:enabled:hover:bg-slate-800;
     }
 
     .filter-field {
@@ -187,17 +217,26 @@ button, a, input, select, textarea {
     }
 
     .filter-field > span, form label.block {
-        font-size: 0.75rem;
-        line-height: 1.5;
-        color: #717171;
-        text-transform: uppercase;
-        font-weight: 700;
-        letter-spacing: normal;
+        @apply text-ui font-medium leading-normal text-neutral-700;
     }
 
-    .status-badge {
-        @apply inline-flex min-h-7 min-w-30 items-center justify-center whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold leading-5 text-white;
-        background: var(--status-color, var(--color-slate-600));
+    .status-badge,
+    .program-status {
+        @apply inline-flex min-h-6 items-center gap-1.5 whitespace-nowrap text-xs font-normal text-neutral-900 dark:text-slate-100;
+    }
+
+    .status-badge::before,
+    .program-status::before {
+        content: "";
+        @apply size-1.5 shrink-0 rounded-full;
+        background: var(--status-color, var(--color-slate-500));
+    }
+
+    .status-green::before {
+        @apply h-2.5 w-1.5 rounded-none bg-transparent;
+        border: solid #16a34a;
+        border-width: 0 1.5px 1.5px 0;
+        transform: translateY(-1px) rotate(45deg);
     }
 
     .status-red { --status-color: #dc2626; }
@@ -206,25 +245,15 @@ button, a, input, select, textarea {
     .status-green { --status-color: #087a50; }
     .status-neutral { --status-color: #475569; }
 
-    .program-status {
-        @apply inline-flex min-h-7 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium leading-5 text-white;
-        background-color: var(--status-color);
-    }
-
-    .program-status.status-green {
-        --status-color: #198754;
-    }
-
     .data-control {
         min-width: 0;
-        height: 2.25rem;
+        height: 2.5rem;
         padding-inline: 0.75rem;
-        border: 1px solid #dcdcdc;
+        border: 1px solid var(--color-neutral-200);
         color: #262626;
-        font-size: 0.875rem;
+        @apply text-sm;
         background: white;
         border-radius: 0.5rem;
-        box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
     }
 
     .data-control:focus-visible {
@@ -232,33 +261,77 @@ button, a, input, select, textarea {
         outline-offset: 2px;
     }
 
+    .dropdown-trigger {
+        @apply inline-flex min-w-0 cursor-pointer items-center justify-between gap-2 text-left font-normal shadow-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .dropdown-trigger:hover:not(:disabled) {
+        @apply border-neutral-300 dark:border-slate-500;
+    }
+
+    .dropdown-trigger:is(:focus-visible, [data-state="open"]) {
+        @apply border-blue-400 ring-2 ring-blue-500/20 outline-none;
+    }
+
+    .dropdown-panel {
+        @apply z-[80] rounded-lg bg-white text-ui text-neutral-900 shadow-lg ring-1 ring-neutral-200 dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-700;
+    }
+
+    .select-panel {
+        @apply flex flex-col overflow-hidden;
+        min-width: var(--reka-select-trigger-width);
+        max-width: min(var(--reka-select-content-available-width), max(24rem, var(--reka-select-trigger-width)));
+        max-height: min(20rem, var(--reka-select-content-available-height));
+    }
+
+    .dropdown-item {
+        @apply flex min-h-8 cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-left text-ui font-normal wrap-anywhere outline-none select-none;
+    }
+
+    .dropdown-item:is([data-highlighted], :hover, :focus-visible) {
+        @apply bg-neutral-100 dark:bg-slate-800;
+    }
+
+    .dropdown-item:focus-visible {
+        @apply ring-2 ring-blue-500 ring-inset;
+    }
+
+    .dropdown-item[data-disabled] {
+        @apply pointer-events-none opacity-50;
+    }
+
+    /* Shared Vue tables, with a compact Kumo-style header and pinned actions. */
     .data-table {
-        --table-border: #e8e8e8;
+        --table-border: var(--color-neutral-200);
         --table-surface: #fff;
-        --table-header: #f7f7f8;
-        --table-hover: #f8f9fb;
-        --table-muted: #60656d;
-        width: 100%;
-        border-collapse: separate;
-        border-spacing: 0;
-        text-align: left;
-        font-size: 0.875rem;
-        line-height: 1.25rem;
-        color: #282a2e;
+        --table-header: var(--color-neutral-100);
+        --table-hover: #fafafa;
+        --table-muted: #606772;
+        @apply isolate w-full border-separate border-spacing-0 text-left text-sm leading-5 tracking-[-0.01em] text-neutral-950;
         background: var(--table-surface);
     }
 
     .data-table :is(th, td) {
-        padding: 0.75rem 1rem;
-        border-bottom: 1px solid var(--table-border);
+        height: 3rem;
+        padding: 0.5rem clamp(0.625rem, 2.5vw - 1.5rem, 1rem);
     }
 
     .data-table th {
-        padding-block: 0.625rem;
-        font-size: 0.8125rem;
-        font-weight: 500;
-        color: #46494f;
+        position: relative;
+        height: 2.75rem;
+        @apply text-ui font-medium;
+        color: var(--table-muted);
+        border-bottom: 1px solid var(--table-border);
         background: var(--table-header);
+    }
+
+    .data-table th + th::after {
+        content: "";
+        position: absolute;
+        inset: 50% auto auto 0;
+        transform: translateY(-50%);
+        height: 1.25rem;
+        border-left: 1px solid var(--table-border);
     }
 
     .data-table tbody tr {
@@ -266,52 +339,38 @@ button, a, input, select, textarea {
         transition: background-color 120ms ease;
     }
 
+    .data-table tbody tr + tr td {
+        border-top: 1px solid var(--table-border);
+    }
+
     .data-table tbody tr:is(:hover, :focus-within) {
         background: var(--table-hover);
-    }
-
-    .data-table tbody tr:last-child td {
-        border-bottom: 0;
-    }
-
-    .data-table :is(td, th).sticky {
-        border-inline-start: 1px solid var(--table-border);
-        box-shadow: -4px 0 8px -5px rgb(0 0 0 / 12%);
     }
 
     .data-table td.sticky {
         background: inherit;
     }
 
-    :is(.program-table, .user-table) :is(th, td) {
-        padding-inline: 0.75rem;
+    .data-table .sticky.right-0::before {
+        content: "";
+        position: absolute;
+        inset: 0 100% 0 auto;
+        width: 0.625rem;
+        background: linear-gradient(to right, transparent, var(--table-surface));
+        pointer-events: none;
+    }
+
+    .program-table td {
+        padding-block: 0.375rem;
     }
 
     .program-summary :is(th, td) {
-        padding: 0.625rem clamp(0.5rem, 2vw - 1rem, 1rem);
         overflow-wrap: anywhere;
     }
 
     .data-table .table-meta {
         color: var(--table-muted);
-        font-size: 0.8125rem;
-        line-height: 1.125rem;
-    }
-
-    :is(.data-table, .program-cards) .status-badge {
-        --ink: color-mix(in srgb, var(--status-color) 78%, black);
-        @apply min-h-6 min-w-0 gap-1.5 rounded-full px-2 py-0 text-xs font-medium;
-        color: var(--ink);
-        background: color-mix(in srgb, var(--status-color) 8%, var(--table-surface, white));
-        border: 1px solid color-mix(in srgb, var(--status-color) 20%, var(--table-surface, white));
-    }
-
-    :is(.data-table, .program-cards) .status-badge::before {
-        content: "";
-        width: 0.375rem;
-        height: 0.375rem;
-        border-radius: 50%;
-        background: var(--status-color);
+        @apply text-xs;
     }
 
     .data-table .row-action {
@@ -320,7 +379,7 @@ button, a, input, select, textarea {
     }
 
     .data-table .row-action svg {
-        @apply size-4 stroke-[1.6];
+        @apply size-4;
     }
 
     .data-table .row-action:is(:hover, :focus-visible) {
@@ -336,7 +395,7 @@ button, a, input, select, textarea {
         padding: 0.125rem 0.5rem;
         border: 1px solid var(--color-border);
         border-radius: 0.25rem;
-        color: #767676;
+        color: #606772;
     }
 
     [aria-checked="true"] .permission-value {
@@ -370,10 +429,8 @@ button, a, input, select, textarea {
             color: #cbd5e1;
         }
 
-        & :is(.data-table, .program-cards) .status-badge {
-            --ink: color-mix(in srgb, var(--status-color) 45%, white);
-            background: color-mix(in srgb, var(--status-color) 18%, var(--table-surface, #111827));
-            border-color: color-mix(in srgb, var(--status-color) 45%, var(--table-surface, #111827));
+        & .program-status::before, & .status-badge::before {
+            filter: brightness(1.5);
         }
 
         & .data-table .row-action-danger:is(:hover, :focus-visible) {

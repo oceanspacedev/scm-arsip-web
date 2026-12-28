@@ -10,14 +10,15 @@
     ></div>
 
     <!-- Modal Dialog -->
-    <div class="relative bg-white dark:bg-[#111827] rounded-xl shadow-xl border border-slate-200 dark:border-slate-800 w-full max-w-4xl overflow-hidden z-10 flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150">
+    <div class="relative bg-white dark:bg-[#111827] rounded-xl shadow-xl border border-neutral-200 dark:border-slate-800 w-full max-w-4xl overflow-hidden z-10 flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150">
       <!-- Header -->
-      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+      <div class="px-6 py-4 border-b border-neutral-200 dark:border-slate-800 flex items-center justify-between">
         <div>
-          <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">
+          <h3 class="flex items-center gap-2 text-lg font-semibold tracking-tight text-neutral-900 dark:text-slate-100">
+            <PhFileXls aria-hidden="true" class="size-5" />
             Import Data Program & Invoice
           </h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p class="text-xs text-neutral-600 dark:text-slate-400 mt-0.5">
             Unggah file Excel (.xlsx, .xls) atau CSV untuk memasukkan data program sekaligus
           </p>
         </div>
@@ -26,7 +27,7 @@
           class="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
           @click="closeModal"
         >
-          Tutup
+          <PhX aria-hidden="true" class="size-5" /><span class="sr-only">Tutup</span>
         </button>
       </div>
 
@@ -35,31 +36,31 @@
         <!-- Format Column Reference Note -->
         <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div class="flex-1">
-            <p class="font-medium text-slate-900 dark:text-slate-100">Kolom yang didukung</p>
+            <p class="font-medium text-neutral-900 dark:text-slate-100">Kolom yang didukung</p>
             <div class="mt-2 flex flex-wrap gap-1.5">
               <span
                 v-for="col in supportedColumns"
                 :key="col"
-                class="px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300"
+                class="px-2 py-0.5 rounded-md border border-neutral-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300"
               >
                 {{ col }}
               </span>
             </div>
-            <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+            <p class="mt-2 text-xs text-neutral-600 dark:text-slate-400">
               PPN (11%) dan Total Invoice dihitung otomatis jika nilainya dikosongkan.
             </p>
           </div>
           <div class="shrink-0 flex gap-2">
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-neutral-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
               @click="downloadTemplate('xlsx')"
             >
               <span>Template Excel</span>
             </button>
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-neutral-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
               @click="downloadTemplate('csv')"
             >
               <span>Template CSV</span>
@@ -71,7 +72,7 @@
         <div
           v-if="parsedRows.length === 0"
           class="border border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors"
-          :class="isDragging ? 'border-slate-500 bg-slate-50 dark:border-slate-400 dark:bg-slate-800/50' : 'border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50/60 dark:hover:bg-slate-800/40'"
+          :class="isDragging ? 'border-slate-500 bg-neutral-50 dark:border-slate-400 dark:bg-slate-800/50' : 'border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50/60 dark:hover:bg-slate-800/40'"
           @dragover.prevent="isDragging = true"
           @dragleave.prevent="isDragging = false"
           @drop.prevent="handleDrop"
@@ -87,7 +88,7 @@
 
           <div class="flex flex-col items-center justify-center gap-2">
             <p class="font-medium text-slate-800 dark:text-slate-200 text-sm">
-              Tarik file Excel / CSV ke sini, atau <span class="text-slate-900 dark:text-white underline underline-offset-2">pilih dari perangkat</span>
+              Tarik file Excel / CSV ke sini, atau <span class="text-neutral-900 dark:text-white underline underline-offset-2">pilih dari perangkat</span>
             </p>
             <p class="text-slate-400 dark:text-slate-500 text-xs">
               Mendukung format .xlsx, .xls, atau .csv (Maksimal 10 MB)
@@ -96,66 +97,52 @@
         </div>
 
         <!-- Loading State -->
-        <div v-if="isLoading" class="py-8 text-center text-slate-500 dark:text-slate-400 flex flex-col items-center justify-center gap-2">
+        <div v-if="isLoading" class="py-8 text-center text-neutral-600 dark:text-slate-400 flex flex-col items-center justify-center gap-2">
           <div class="w-6 h-6 border-2 border-slate-300 border-t-slate-700 dark:border-slate-600 dark:border-t-slate-200 rounded-full animate-spin"></div>
           <p class="font-medium text-xs">Membaca dan memvalidasi file data...</p>
         </div>
 
         <!-- Error Banner: ringkasan singkat + daftar baris duplikat (bila ada) -->
-        <div
-          v-if="errorMessage"
-          class="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-slate-900 text-xs overflow-hidden"
-        >
-          <div class="flex items-start gap-2.5 px-3.5 py-3">
-            <div class="flex-1 min-w-0">
-              <p class="font-medium text-slate-900 dark:text-slate-100">
-                {{ duplicateRows.length ? 'Upload ditolak' : 'Gagal memproses file' }}
-              </p>
-              <p class="mt-0.5 text-slate-500 dark:text-slate-400 leading-relaxed">{{ errorMessage }}</p>
-            </div>
-            <button
-              type="button"
-              class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-0.5 cursor-pointer"
-              @click="dismissError"
+        <KumoNotice v-if="errorMessage" type="error" dismissible @dismiss="dismissError"
+          :title="duplicateRows.length ? 'Upload ditolak' : 'Gagal memproses file'">
+          {{ errorMessage }}
+          <template #details>
+            <ul
+              v-if="duplicateRows.length"
+              class="text-xs max-h-36 overflow-y-auto border-t border-slate-100 dark:border-slate-800 divide-y divide-neutral-200 dark:divide-slate-800"
             >
-              Tutup
-            </button>
-          </div>
-
-          <ul
-            v-if="duplicateRows.length"
-            class="max-h-36 overflow-y-auto border-t border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800"
-          >
-            <li
-              v-for="dup in duplicateRows"
-              :key="dup.row"
-              class="flex items-center gap-3 px-3.5 py-1.5 text-xs"
-            >
-              <span class="w-12 shrink-0 text-slate-400 tabular-nums">Baris {{ dup.row }}</span>
-              <span class="shrink-0 font-medium text-slate-700 dark:text-slate-200 tabular-nums">{{ dup.po_sj_number }}</span>
-              <span class="min-w-0 truncate text-slate-500 dark:text-slate-400">{{ dup.company_name }} · {{ dup.category }}</span>
-              <span v-if="dup.reason === 'in_file'" class="ml-auto shrink-0 text-slate-400">ganda di file</span>
-            </li>
-          </ul>
-        </div>
+              <li
+                v-for="dup in duplicateRows"
+                :key="dup.row"
+                class="flex items-center gap-3 px-3.5 py-1.5 text-xs"
+              >
+                <span class="w-12 shrink-0 text-slate-400 tabular-nums">Baris {{ dup.row }}</span>
+                <span class="shrink-0 font-medium text-slate-700 dark:text-slate-200 tabular-nums">{{ dup.po_sj_number }}</span>
+                <span class="min-w-0 truncate text-neutral-600 dark:text-slate-400">{{ dup.company_name }} · {{ dup.category }}</span>
+                <span v-if="dup.reason === 'in_file'" class="ml-auto shrink-0 text-slate-400">ganda di file</span>
+              </li>
+            </ul>
+          </template>
+        </KumoNotice>
 
         <!-- Parsed Data Preview -->
         <div v-if="parsedRows.length > 0 && !isLoading" class="space-y-3 animate-in fade-in duration-150">
           <!-- File Selected Info Banner -->
-          <div class="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between p-3 rounded-xl border border-neutral-200 dark:border-slate-800">
             <div class="flex items-center gap-3">
+              <PhFileXls class="size-5 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
               <div>
-                <p class="font-medium text-slate-900 dark:text-white text-xs">
+                <p class="font-medium text-neutral-900 dark:text-white text-xs">
                   {{ selectedRawFile?.name || 'File Excel Terpilih' }}
                 </p>
-                <p class="text-xs text-slate-500 dark:text-slate-400">
+                <p class="text-xs text-neutral-600 dark:text-slate-400">
                   {{ parsedRows.length }} baris data siap dimasukkan ke database Arsip Program
                 </p>
               </div>
             </div>
             <button
               type="button"
-              class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+              class="px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
               @click="resetFile"
             >
               Ganti File
@@ -163,7 +150,7 @@
           </div>
 
           <!-- Preview Table -->
-          <div class="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+          <div class="border border-neutral-200 dark:border-slate-800 rounded-xl overflow-hidden">
             <div class="overflow-x-auto max-h-72">
               <table class="data-table">
                 <thead class="sticky top-0 z-10 whitespace-nowrap">
@@ -209,10 +196,10 @@
                     <td class="whitespace-nowrap tabular-nums">
                       {{ row.po_sj_number || '-' }}
                     </td>
-                    <td class="max-w-[140px] truncate" :title="row.program_name">
+                    <td class="min-w-[180px] max-w-[280px] whitespace-normal wrap-anywhere" :title="row.program_name">
                       {{ row.program_name }}
                     </td>
-                    <td class="max-w-[120px] truncate" :title="row.supplier">
+                    <td class="min-w-[180px] max-w-[260px] whitespace-normal wrap-anywhere" :title="row.supplier">
                       {{ row.supplier }}
                     </td>
                     <td class="whitespace-nowrap tabular-nums">
@@ -243,7 +230,7 @@
                 </tbody>
               </table>
             </div>
-            <div v-if="parsedRows.length > 15" class="p-2 border-t border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
+            <div v-if="parsedRows.length > 15" class="p-2 border-t border-neutral-200 dark:border-slate-800 text-center text-xs text-neutral-600 dark:text-slate-400">
               Menampilkan 15 dari {{ parsedRows.length }} baris data
             </div>
           </div>
@@ -251,14 +238,14 @@
       </div>
 
       <!-- Footer -->
-      <div class="px-6 py-3.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
-        <span class="text-slate-500 dark:text-slate-400 text-xs">
+      <div class="px-6 py-3.5 border-t border-neutral-200 dark:border-slate-800 flex flex-wrap gap-3 items-center justify-between">
+        <span class="text-neutral-600 dark:text-slate-400 text-xs">
           {{ parsedRows.length > 0 ? `${parsedRows.length} data siap dimasukkan` : 'Pilih file terlebih dahulu' }}
         </span>
         <div class="flex items-center gap-2">
           <button
             type="button"
-            class="px-4 py-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+            class="px-4 py-2 rounded-lg bg-white dark:bg-slate-800 border border-neutral-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
             @click="closeModal"
           >
             Batal
@@ -266,7 +253,7 @@
           <button
             type="button"
             :disabled="parsedRows.length === 0 || isLoading || isImporting || duplicateRows.length > 0"
-            class="inline-flex items-center gap-2 px-5 py-2 rounded-lg text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
+            class="btn-save whitespace-normal"
             @click="executeImport"
           >
             <span>{{ isImporting ? 'Menyimpan Data...' : `Konfirmasi & Import ${parsedRows.length > 0 ? `${parsedRows.length} Data` : ''}` }}</span>
@@ -278,6 +265,8 @@
 </template>
 
 <script setup>
+import KumoNotice from '@/components/ui/KumoNotice.vue';
+import { PhFileXls, PhX } from '@phosphor-icons/vue';
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import PaymentStatusBadge from './PaymentStatusBadge.vue';
