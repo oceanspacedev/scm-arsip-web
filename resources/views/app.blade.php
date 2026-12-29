@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Arsip Dokumen Pajak</title>
 
-    <link rel="icon" type="image/svg+xml" href="/images/arsip-symbol.svg">
+    <link rel="icon" type="image/svg+xml" href="/images/scm-mark.svg?v=2">
 
     <!-- SheetJS for Excel (.xlsx, .xls) Import -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>

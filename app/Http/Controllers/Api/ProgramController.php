@@ -700,7 +700,7 @@ class ProgramController extends Controller
 
     private static function newDocumentId(): string
     {
-        return 'doc-' . time() . '-' . rand(10, 99);
+        return 'doc-' . Str::lower((string) Str::ulid());
     }
 
     /**

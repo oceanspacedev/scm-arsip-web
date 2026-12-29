@@ -17,11 +17,21 @@
         </div>
 
         <div class="flex shrink-0 items-center gap-2">
-          <span class="hidden items-center gap-2 border-r pr-4 text-ui sm:inline-flex">
-            <PhIdentificationBadge aria-hidden="true" class="size-4" /> {{ userRole }}
+          <time
+            :datetime="clockIso"
+            :title="clockFullLabel"
+            class="hidden items-center gap-1.5 border-r border-neutral-200 pr-3.5 text-ui tabular-nums text-neutral-600 dark:border-slate-800 dark:text-slate-300 sm:inline-flex"
+          >
+            <PhClock aria-hidden="true" class="size-4 shrink-0 text-neutral-500 dark:text-slate-400" />
+            <span class="hidden lg:inline">{{ clockDate }}</span>
+            <span class="hidden text-neutral-300 dark:text-slate-600 lg:inline" aria-hidden="true">·</span>
+            <span class="font-medium text-neutral-900 dark:text-slate-100">{{ clockTime }}</span>
+          </time>
+          <span class="hidden items-center gap-2 border-r border-neutral-200 pr-4 text-ui text-neutral-700 dark:border-slate-800 dark:text-slate-200 sm:inline-flex">
+            <PhIdentificationBadge aria-hidden="true" class="size-4 text-neutral-500 dark:text-slate-400" /> {{ userRole }}
           </span>
           <button type="button" @click="toggleDark()"
-            class="inline-flex size-8 cursor-pointer items-center justify-center rounded-md hover:bg-neutral-100 dark:hover:bg-slate-800"
+            class="inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-neutral-700 hover:bg-neutral-100 dark:text-slate-200 dark:hover:bg-slate-800"
             :aria-label="isDark ? 'Mode terang' : 'Mode gelap'"
             :title="isDark ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'">
             <component :is="isDark ? PhSun : PhMoon" class="size-4" aria-hidden="true" />
@@ -31,12 +41,12 @@
               aria-label="Menu akun"
               :title="currentUser?.name || userRole"
               :disabled="isLoggingOut"
-              class="group inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg px-1.5 transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:cursor-wait data-[state=open]:bg-neutral-100 dark:hover:bg-slate-800 dark:data-[state=open]:bg-slate-800"
+              class="group inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 text-neutral-700 transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-neutral-400 disabled:cursor-wait data-[state=open]:bg-neutral-100 dark:text-slate-200 dark:hover:bg-slate-800 dark:data-[state=open]:bg-slate-800"
             >
-              <span class="grid size-7 place-items-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-200">
+              <span class="grid size-7 place-items-center rounded-full border border-neutral-200 bg-neutral-100 text-neutral-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                 <PhUser aria-hidden="true" class="size-4" />
               </span>
-              <PhCaretDown aria-hidden="true" class="size-3.5 transition-transform group-data-[state=open]:rotate-180" />
+              <PhCaretDown aria-hidden="true" class="size-3.5 text-neutral-500 transition-transform group-data-[state=open]:rotate-180 dark:text-slate-400" />
             </DropdownMenuTrigger>
             <DropdownMenuPortal>
               <DropdownMenuContent align="end" :side-offset="6" :collision-padding="12"
@@ -44,7 +54,7 @@
                 <DropdownMenuLabel class="block px-3 py-2.5 wrap-anywhere">
                   <span class="block text-sm font-semibold">{{ currentUser?.name || 'Pengguna' }}</span>
                   <span v-if="currentUser?.email" class="block text-neutral-600 dark:text-slate-400">{{ currentUser.email }}</span>
-                  <span class="mt-2 block font-medium text-blue-600 dark:text-blue-400">{{ userRole }}</span>
+                  <span class="mt-2 block font-medium text-neutral-700 dark:text-slate-300">{{ userRole }}</span>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator class="my-1 h-px bg-neutral-200 dark:bg-slate-700" />
                 <DropdownMenuItem class="dropdown-item gap-2.5 px-3 py-2" :disabled="isLoggingOut" @select="handleLogout">
@@ -69,12 +79,12 @@
 </template>
 
 <script setup>
-import { PhCaretDown, PhCaretRight, PhHouse, PhIdentificationBadge, PhMoon, PhSignOut, PhSun, PhUser } from '@phosphor-icons/vue';
+import { PhCaretDown, PhCaretRight, PhClock, PhHouse, PhIdentificationBadge, PhMoon, PhSignOut, PhSun, PhUser } from '@phosphor-icons/vue';
 import {
   DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuPortal,
   DropdownMenuRoot, DropdownMenuSeparator, DropdownMenuTrigger,
 } from 'reka-ui';
-import { computed } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useDark, useToggle } from '@vueuse/core';
 
@@ -101,6 +111,44 @@ const isDark = useDark({
 const toggleDark = useToggle(isDark);
 
 const userRole = computed(() => currentUser.value?.role || 'Tamu');
+
+const now = ref(new Date());
+let clockTimer = null;
+
+onMounted(() => {
+  clockTimer = setInterval(() => {
+    now.value = new Date();
+  }, 1000);
+});
+
+onUnmounted(() => {
+  if (clockTimer) clearInterval(clockTimer);
+});
+
+const dateFormatter = new Intl.DateTimeFormat('id-ID', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+});
+
+const fullDateFormatter = new Intl.DateTimeFormat('id-ID', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+const clockTime = computed(() => {
+  const d = now.value;
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const ss = String(d.getSeconds()).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
+});
+
+const clockDate = computed(() => dateFormatter.format(now.value));
+const clockIso = computed(() => now.value.toISOString());
+const clockFullLabel = computed(() => `${fullDateFormatter.format(now.value)} · ${clockTime.value}`);
 
 async function handleLogout() {
   if (isLoggingOut.value) return;
