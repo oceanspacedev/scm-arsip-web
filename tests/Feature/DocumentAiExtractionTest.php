@@ -5,21 +5,16 @@ namespace Tests\Feature;
 use App\Models\Program;
 use App\Models\ProgramDocument;
 use App\Services\DocumentAiAnalysisService;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
-use Tests\TestCase;
+use Tests\ScmApiTestCase;
 
-class DocumentAiExtractionTest extends TestCase
+class DocumentAiExtractionTest extends ScmApiTestCase
 {
-    use RefreshDatabase;
 
     private const INVOICE_REPLY = '{"invoice_no": "INV-2026-000022", "faktur_number": "010.002-26.55910294", "faktur_date": "2026-09-21", "dpp_amount": 15315315, "ppn_amount": 1684685, "total_amount": 17000000, "payment_status": "PAID"}';
 
     private const FAKTUR_REPLY = '{"invoice_no": "INV-2026-000022", "faktur_number": "04002600333766027", "faktur_date": "2026-09-21", "dpp_amount": 15315315, "ppn_amount": 1684685, "total_amount": 17000000, "payment_status": "PAID"}';
-
-    /** Berkas yang tersimpan lokal (S3 dimatikan di phpunit.xml), dihapus setelah tes */
-    private array $storedFiles = [];
 
     protected function setUp(): void
     {
@@ -42,14 +37,6 @@ class DocumentAiExtractionTest extends TestCase
         ]);
     }
 
-    protected function tearDown(): void
-    {
-        foreach ($this->storedFiles as $path) {
-            @unlink($path);
-        }
-        parent::tearDown();
-    }
-
     private function fakeAiReply(string $content): void
     {
         Http::fake(['ai.test/*' => Http::response(['choices' => [['message' => ['content' => $content]]]])]);
@@ -63,12 +50,10 @@ class DocumentAiExtractionTest extends TestCase
             ...$extra,
         ], [
             'Accept' => 'application/json',
-            'X-User-Role' => 'Admin SCM'
         ]);
 
         $response->assertOk();
         $document = ProgramDocument::where('id', $response->json('document.id'))->firstOrFail();
-        $this->storedFiles[] = public_path($document->file_path);
 
         return $document;
     }

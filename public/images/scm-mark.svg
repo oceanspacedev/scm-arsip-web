@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="fold" x1="4" y1="16" x2="44" y2="32" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#143CBF"/>
+      <stop offset=".5" stop-color="#287BFF"/>
+      <stop offset="1" stop-color="#163FC9"/>
+    </linearGradient>
+    <linearGradient id="top" x1="7" y1="19" x2="32" y2="4" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1765F6"/>
+      <stop offset="1" stop-color="#52ABFF"/>
+    </linearGradient>
+    <linearGradient id="base" x1="7" y1="35" x2="41" y2="35" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#184ADF"/>
+      <stop offset="1" stop-color="#2585FF"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#fold)" d="M4 15 10 15 41.6 25.9Q44 26.7 44 29.2V33H38L6.4 22.1Q4 21.3 4 18.8Z"/>
+  <path fill="url(#top)" d="M4 15Q4 12.9 6 11.75L22 2.5Q24 1.35 26 2.5L42.25 11.9Q43.5 12.625 42.25 13.35L35.5 17.25Q34.5 17.83 33.5 17.25L24 11.75 6.4 21.91Q4 21.1 4 18.8Z"/>
+  <path fill="url(#base)" transform="rotate(180 24 24)" d="M4 15Q4 12.9 6 11.75L22 2.5Q24 1.35 26 2.5L42.25 11.9Q43.5 12.625 42.25 13.35L35.5 17.25Q34.5 17.83 33.5 17.25L24 11.75 6.4 21.91Q4 21.1 4 18.8Z"/>
+</svg>

@@ -11,46 +11,51 @@
       <div
         class="rounded-lg border border-dashed px-4 py-6 text-center transition-colors cursor-pointer"
         :class="isDragging
-          ? 'border-slate-500 bg-slate-50 dark:bg-slate-800/60'
-          : 'border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/40'"
+          ? 'border-slate-500 bg-neutral-50 dark:bg-slate-800/60'
+          : 'border-neutral-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/40'"
         @dragover.prevent="isDragging = true"
         @dragleave.prevent="isDragging = false"
         @drop.prevent="handleDrop"
         @click="fileInput?.click()"
       >
+        <PhCloudArrowUp aria-hidden="true" class="mx-auto mb-2 size-8 text-blue-600 dark:text-blue-400" />
         <input ref="fileInput" type="file" multiple accept=".pdf,.jpg,.jpeg,.png" class="hidden" @change="handlePick" />
         <p class="font-medium text-slate-700 dark:text-slate-300">Tarik invoice / faktur pajak ke sini atau pilih dari komputer</p>
-        <p class="mt-1 text-[11px] text-slate-400 dark:text-slate-500">PDF, JPG, PNG · maks. 15 MB per berkas · PDF gabungan juga bisa</p>
+        <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">PDF, JPG, PNG · maks. 15 MB per berkas · PDF gabungan juga bisa</p>
       </div>
 
       <label class="flex items-start gap-2.5 cursor-pointer">
-        <input v-model="splitPages" type="checkbox" class="mt-0.5 w-3.5 h-3.5 rounded accent-slate-700 cursor-pointer" />
+        <input v-model="splitPages" type="checkbox" class="mt-0.5 w-3.5 h-3.5 rounded accent-blue-600 cursor-pointer" />
         <span>
-          <span class="block font-medium text-slate-700 dark:text-slate-300">Pecah PDF per halaman</span>
-          <span class="block text-[11px] text-slate-400 dark:text-slate-500">
+          <span class="block text-ui font-medium text-slate-700 dark:text-slate-300">Pecah PDF per halaman</span>
+          <span class="block text-xs text-slate-400 dark:text-slate-500">
             Untuk PDF gabungan: tiap halaman diproses sebagai dokumen sendiri dan masuk ke programnya masing-masing.
           </span>
         </span>
       </label>
 
+      <UploadProgress v-if="isSending" label="Menyiapkan dokumen" />
       <ul
         v-if="entries.length > 0"
-        class="max-h-[40vh] overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800"
+        class="max-h-[40vh] overflow-y-auto rounded-lg border border-neutral-200 dark:border-slate-800 divide-y divide-neutral-200 dark:divide-slate-800"
       >
         <li v-for="(entry, index) in entries" :key="entry.key" class="px-3 py-2 flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <p class="truncate font-medium text-slate-800 dark:text-slate-200" :title="entry.file.name">{{ entry.file.name }}</p>
-            <p v-if="entry.pages > 1" class="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">
+          <component :is="entry.file.type.startsWith('image/') ? PhFileImage : PhFilePdf"
+            class="size-5 shrink-0 text-neutral-500 dark:text-slate-400" aria-hidden="true" />
+          <div class="min-w-0 flex-1">
+            <p class="wrap-anywhere text-ui font-medium text-slate-800 dark:text-slate-200">{{ entry.file.name }}</p>
+            <p v-if="entry.pages > 1" class="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
               {{ entry.pages }} halaman{{ splitPages ? ` · dipecah jadi ${entry.pages} dokumen` : '' }}
             </p>
           </div>
           <button
             type="button"
-            class="shrink-0 text-[11px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+            class="kumo-action kumo-ghost kumo-delete size-8 px-0"
+            :aria-label="'Hapus ' + entry.file.name"
             :disabled="isSending"
             @click="entries.splice(index, 1)"
           >
-            Hapus
+            <PhX class="size-4" aria-hidden="true" />
           </button>
         </li>
       </ul>
@@ -59,7 +64,7 @@
     <template #footer>
       <button
         type="button"
-        class="h-8 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+        class="kumo-action kumo-action-lg"
         :disabled="isSending"
         @click="handleOpenChange(false)"
       >
@@ -67,11 +72,10 @@
       </button>
       <button
         type="button"
-        class="h-8 px-3.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+        class="btn-save"
         :disabled="entries.length === 0 || isSending"
         @click="send"
       >
-        <Loader2 v-if="isSending" class="w-3.5 h-3.5 animate-spin text-slate-500" />
         {{ isSending ? 'Memecah PDF…' : (entries.length > 0 ? `Kirim ${documentCount} dokumen` : 'Kirim') }}
       </button>
     </template>
@@ -79,9 +83,11 @@
 </template>
 
 <script setup>
+import { PhCloudArrowUp, PhFileImage, PhFilePdf, PhX } from '@phosphor-icons/vue';
 import { ref, computed } from 'vue';
-import { Loader2 } from 'lucide-vue-next';
+
 import Dialog from '../ui/Dialog.vue';
+import UploadProgress from '../ui/UploadProgress.vue';
 import { useDocumentUploadQueue } from '../../store/documentUploadQueue';
 import { countPdfPages, splitPdfPages } from '../../utils/pdfSplit';
 

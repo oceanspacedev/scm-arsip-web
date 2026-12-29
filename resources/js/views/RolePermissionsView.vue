@@ -1,47 +1,46 @@
 <template>
-  <div class="space-y-4 max-w-6xl pb-8 select-none font-sans text-xs">
+  <div class="space-y-3 pb-8 select-none font-sans text-xs">
     <!-- Page Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="mb-7 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
-        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+        <h1 class="page-title text-neutral-900 dark:text-slate-100">
           Hak Akses & Role
         </h1>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-          Atur wewenang setiap peran pengguna melalui centang perizinan
+        <p class="text-neutral-600 dark:text-slate-400 mt-0.5">
+          Pilih Ya atau Tidak untuk mengatur izin setiap peran.
         </p>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          class="h-8 px-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium transition-colors cursor-pointer"
+          class="kumo-action kumo-action-lg"
           :disabled="isSaving"
           @click="resetToDefaults"
         >
-          Reset Default
+          <PhArrowCounterClockwise aria-hidden="true" class="size-4" /> Reset Default
         </button>
 
         <button
           type="button"
-          class="h-8 px-3.5 rounded-lg text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
+          class="btn-save"
           :disabled="isSaving"
           @click="saveChanges"
         >
-          <Loader2 v-if="isSaving" class="w-3.5 h-3.5 animate-spin text-slate-500" />
-          <span>{{ isSaving ? 'Menyimpan...' : 'Simpan Perubahan' }}</span>
+          <PhFloppyDisk aria-hidden="true" class="size-4" /><span>{{ isSaving ? 'Menyimpan...' : 'Simpan Perubahan' }}</span>
         </button>
       </div>
     </div>
 
     <!-- Search & Mobile Role Switcher -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-      <div class="relative w-full sm:w-72">
-        <Search class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+      <div class="relative w-full sm:max-w-[450px]">
+        <PhMagnifyingGlass class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-500 dark:text-slate-400" aria-hidden="true" />
         <input
           v-model="searchQuery"
           type="text"
           placeholder="Cari izin..."
-          class="w-full h-8 pl-8 pr-7 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-slate-400 transition-colors"
+          class="data-control toolbar-control w-full pl-9 pr-16 placeholder:text-neutral-500 dark:placeholder:text-slate-400"
         />
         <button
           v-if="searchQuery"
@@ -49,7 +48,7 @@
           class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5 cursor-pointer"
           @click="searchQuery = ''"
         >
-          <X class="w-3 h-3" />
+          Reset
         </button>
       </div>
 
@@ -60,8 +59,8 @@
           type="button"
           class="px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
           :class="activeMobileRole === role.key
-            ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100'
-            : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50'"
+            ? 'bg-slate-100 dark:bg-slate-800 text-neutral-900 dark:text-slate-100'
+            : 'text-neutral-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50'"
           @click="activeMobileRole = role.key"
         >
           {{ role.label }}
@@ -70,20 +69,20 @@
     </div>
 
     <!-- Desktop: matriks izin x peran, satu baris per izin (keterangan muncul saat kursor diarahkan) -->
-    <div class="hidden lg:block bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-      <table class="w-full text-left text-xs border-collapse">
+    <div class="hidden lg:block bg-white dark:bg-[#111827] rounded-xl border border-neutral-200 dark:border-slate-800 overflow-x-auto">
+      <table class="data-table">
         <thead>
-          <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
-            <th class="py-2.5 px-4 w-[40%] text-[11px] font-medium">Perizinan</th>
+          <tr>
+            <th class="w-[40%]">Perizinan</th>
             <th
               v-for="role in rolesList"
               :key="role.key"
-              class="group py-2.5 px-3 text-center w-[15%] font-normal"
+              class="group text-center w-[15%]"
             >
-              <span class="block font-medium text-slate-700 dark:text-slate-200 text-xs">{{ role.label }}</span>
-              <span v-if="role.key === 'Admin SCM'" class="block text-[11px] text-slate-400 mt-0.5">Akses penuh</span>
+              <span class="block dark:text-slate-200">{{ role.label }}</span>
+              <span v-if="role.key === 'Admin SCM'" class="block text-slate-400 mt-0.5">Akses penuh</span>
               <!-- Pilih/kosongkan semua: muncul saat kolom diarahkan kursor supaya header tetap bersih -->
-              <span v-else class="flex items-center justify-center gap-1 mt-0.5 text-[11px] opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+              <span v-else class="flex items-center justify-center gap-1 mt-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                 <button
                   type="button"
                   class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
@@ -104,52 +103,44 @@
           </tr>
         </thead>
 
-        <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+        <tbody>
           <template v-for="group in filteredGroups" :key="group.id">
             <tr>
-              <td colspan="5" class="pt-3 pb-1.5 px-4 text-[11px] font-medium text-slate-400 dark:text-slate-500">
-                {{ group.title }}
+              <td colspan="5" class="bg-neutral-50 dark:bg-slate-800">
+                <strong>{{ group.title }}</strong>
               </td>
             </tr>
 
             <tr
               v-for="item in group.items"
               :key="item.key"
-              class="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors"
             >
-              <td class="py-1.5 px-4 text-slate-700 dark:text-slate-200" :title="item.description">
+              <td :title="item.description">
                 {{ item.name }}
               </td>
               <td
                 v-for="role in rolesList"
                 :key="role.key"
-                class="py-1.5 px-3 text-center align-middle"
+                class="text-center align-middle"
               >
-                <Check v-if="role.key === 'Admin SCM'" class="w-3.5 h-3.5 text-slate-300 dark:text-slate-600 mx-auto" />
+                <span v-if="role.key === 'Admin SCM'">Ya</span>
                 <button
                   v-else
                   type="button"
                   role="checkbox"
                   :aria-checked="isPermissionChecked(role.key, item.key)"
                   :aria-label="`${item.name} untuk ${role.label}`"
-                  class="w-6 h-6 inline-flex items-center justify-center rounded-md align-middle hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-slate-400 transition-colors cursor-pointer"
+                  class="min-w-14 h-8 inline-flex items-center justify-center rounded-md align-middle hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-slate-400 transition-colors cursor-pointer"
                   @click="togglePermission(role.key, item.key)"
                 >
-                  <span
-                    class="w-4 h-4 rounded border flex items-center justify-center transition-colors"
-                    :class="isPermissionChecked(role.key, item.key)
-                      ? 'border-slate-400 dark:border-slate-500'
-                      : 'border-slate-300 dark:border-slate-600'"
-                  >
-                    <Check v-if="isPermissionChecked(role.key, item.key)" class="w-3 h-3 text-slate-900 dark:text-slate-100 stroke-[3]" />
-                  </span>
+                  <span class="permission-value">{{ isPermissionChecked(role.key, item.key) ? 'Ya' : 'Tidak' }}</span>
                 </button>
               </td>
             </tr>
           </template>
 
           <tr v-if="filteredGroups.length === 0">
-            <td colspan="5" class="py-10 text-center text-slate-400 dark:text-slate-500">
+            <td colspan="5" class="text-center">
               Tidak ada izin yang cocok dengan "{{ searchQuery }}".
             </td>
           </tr>
@@ -158,16 +149,16 @@
     </div>
 
     <!-- Mobile: satu peran per tampilan -->
-    <div class="lg:hidden bg-white dark:bg-[#111827] rounded-xl border border-slate-200 dark:border-slate-800">
+    <div class="lg:hidden bg-white dark:bg-[#111827] rounded-xl border border-neutral-200 dark:border-slate-800">
       <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800">
         <div class="min-w-0">
           <p class="font-medium text-slate-800 dark:text-slate-200">{{ activeRoleObj?.label }}</p>
-          <p class="text-[11px] text-slate-400 truncate">{{ activeRoleObj?.description }}</p>
+          <p class="text-xs text-slate-400 wrap-anywhere">{{ activeRoleObj?.description }}</p>
         </div>
-        <div v-if="activeMobileRole !== 'Admin SCM'" class="flex items-center gap-1.5 shrink-0 text-[11px]">
+        <div v-if="activeMobileRole !== 'Admin SCM'" class="flex items-center gap-1.5 shrink-0 text-xs">
           <button
             type="button"
-            class="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+            class="text-neutral-600 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
             @click="toggleRoleAll(activeMobileRole, true)"
           >
             Semua
@@ -175,7 +166,7 @@
           <span class="text-slate-300 dark:text-slate-700">·</span>
           <button
             type="button"
-            class="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+            class="text-neutral-600 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
             @click="toggleRoleAll(activeMobileRole, false)"
           >
             Kosong
@@ -184,7 +175,7 @@
       </div>
 
       <div v-for="group in filteredGroups" :key="group.id" class="px-3.5 pb-1">
-        <p class="pt-3 pb-1 text-[11px] font-medium text-slate-400 dark:text-slate-500">{{ group.title }}</p>
+        <p class="pt-3 pb-1 text-xs font-medium text-slate-400 dark:text-slate-500">{{ group.title }}</p>
         <template v-for="item in group.items" :key="item.key">
           <div
             v-if="activeMobileRole === 'Admin SCM'"
@@ -192,7 +183,7 @@
             :title="item.description"
           >
             <span class="min-w-0 truncate text-slate-700 dark:text-slate-200">{{ item.name }}</span>
-            <Check class="w-3.5 h-3.5 shrink-0 text-slate-300 dark:text-slate-600" />
+            <span>Ya</span>
           </div>
           <button
             v-else
@@ -204,14 +195,7 @@
             @click="togglePermission(activeMobileRole, item.key)"
           >
             <span class="min-w-0 truncate text-slate-700 dark:text-slate-200">{{ item.name }}</span>
-            <span
-              class="w-4 h-4 shrink-0 rounded border flex items-center justify-center"
-              :class="isPermissionChecked(activeMobileRole, item.key)
-                ? 'border-slate-400 dark:border-slate-500'
-                : 'border-slate-300 dark:border-slate-600'"
-            >
-              <Check v-if="isPermissionChecked(activeMobileRole, item.key)" class="w-3 h-3 text-slate-900 dark:text-slate-100 stroke-[3]" />
-            </span>
+            <span class="permission-value">{{ isPermissionChecked(activeMobileRole, item.key) ? 'Ya' : 'Tidak' }}</span>
           </button>
         </template>
       </div>
@@ -224,13 +208,9 @@
 </template>
 
 <script setup>
+import { PhMagnifyingGlass, PhArrowCounterClockwise, PhFloppyDisk } from '@phosphor-icons/vue';
 import { ref, computed, onMounted } from 'vue';
-import {
-  Search,
-  X,
-  Check,
-  Loader2
-} from 'lucide-vue-next';
+
 import { useTaxStore, DEFAULT_ROLE_PERMISSIONS } from '../store/taxStore';
 
 const store = useTaxStore();

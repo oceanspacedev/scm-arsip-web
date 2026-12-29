@@ -1,21 +1,71 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { userFromStorage, resolveAuthRedirect } from '../../resources/js/store/authSession.js';
+import { apiFetch, resolveAuthRedirect } from '../../resources/js/store/authSession.js';
 
-describe('userFromStorage', () => {
-    it('returns null when storage is empty so logout survives refresh', () => {
-        assert.equal(userFromStorage(null), null);
-        assert.equal(userFromStorage(undefined), null);
-        assert.equal(userFromStorage(''), null);
+describe('sesi Laravel', () => {
+    it('memakai token CSRF terkini dan tidak menetapkan content-type unggahan', async t => {
+        globalThis.document = { cookie: 'lang=id; XSRF-TOKEN=abc%3D' };
+        t.after(() => { delete globalThis.document; });
+        const send = t.mock.method(globalThis, 'fetch', async () => new Response('{}'));
+        await apiFetch('/api/programs', { method: 'POST', body: new FormData() });
+        document.cookie = 'XSRF-TOKEN=baru';
+        await apiFetch('/api/programs/1', { method: 'PUT' });
+        const [first, second] = send.mock.calls.map(c => c.arguments[1]);
+        assert.equal(first.headers.get('X-XSRF-TOKEN'), 'abc=');
+        assert.equal(first.headers.has('Content-Type'), false);
+        assert.equal(second.headers.get('X-XSRF-TOKEN'), 'baru');
+        assert.equal(second.credentials, 'same-origin');
     });
 
-    it('returns the parsed user when storage has a session', () => {
-        const user = { id: 'usr-1', email: 'admin@scm.corp', role: 'Admin SCM' };
-        assert.deepEqual(userFromStorage(JSON.stringify(user)), user);
+    it('tidak memakai akun admin lokal bila verifikasi server gagal', async t => {
+        const values = new Map([['scm_taxvault_user_v2', JSON.stringify({ role: 'Admin SCM', status: 'approved' })]]);
+        globalThis.localStorage = { getItem: key => values.get(key), removeItem: key => values.delete(key) };
+        const { useTaxStore } = await import('../../resources/js/store/taxStore.js');
+        const store = useTaxStore();
+        t.mock.method(globalThis, 'fetch', async () => { throw new Error('offline'); });
+        await store.restoreSession();
+        assert.equal(store.isLoggedIn.value, false);
+        assert.equal(store.canEditProgram.value, false);
+        assert.equal((await store.validatePasswordCredentials('admin@scm.corp', 'password123')).success, false);
+        assert.equal((await store.sendOtp('081234567890')).success, false);
+        assert.equal((await store.verifyOtp('123456')).success, false);
+        assert.equal(store.isLoggedIn.value, false);
     });
 
-    it('returns null when stored JSON is invalid', () => {
-        assert.equal(userFromStorage('{not-json'), null);
+    it('memuat izin finance dari sesi dan tidak menerapkan edit yang ditolak', async t => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const { useTaxStore } = await import('../../resources/js/store/taxStore.js');
+        const store = useTaxStore();
+        const responses = {
+            '/api/auth/me': { user: { role: 'Staff Finance', status: 'approved' } },
+            '/api/auth/permissions': { permissions: { 'Staff Finance': { view_programs: true, edit_finance: true } } },
+            '/api/programs': { programs: [{ id: '1', title: 'Semula', invoice_no: 'INV1' }] },
+            '/api/master-data': { data: {} },
+        };
+        let update;
+        t.mock.method(globalThis, 'fetch', async (url, options) => {
+            if (options.method === 'PUT') {
+                update = options;
+                return Response.json({ success: false }, { status: 403 });
+            }
+            return Response.json({ success: true, ...responses[url] });
+        });
+        await store.restoreSession();
+        assert.equal(store.canEditPurchase.value, false);
+        assert.equal(store.canEditFinance.value, true);
+        const result = await store.updateProgram('1', { program_name: 'Baru', invoice_number: 'INV2' });
+        assert.equal(result.success, false);
+        assert.equal(update.headers.has('X-User-Role'), false);
+        assert.equal(JSON.parse(update.body).program_name, undefined);
+        assert.equal(JSON.parse(update.body).invoice_no, 'INV2');
+        assert.equal(store.getProgramById('1').invoice_number, 'INV1');
+        await store.updateProgram('1', { payment_status: 'PAID' });
+        assert.deepEqual(JSON.parse(update.body), { payment_status: 'PAID' });
+        await store.updateProgram('1', { dpp: 100000, ppn: 11000 });
+        assert.equal(JSON.parse(update.body).total_amount, 111000);
+        await store.logout();
+        assert.equal(store.isLoggedIn.value, false);
+        assert.equal(store.programs.value.length, 0);
     });
 });
 

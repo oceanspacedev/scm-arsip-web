@@ -141,7 +141,7 @@ class AuthController extends Controller
         }
 
         // Generate 6-digit OTP
-        $otpCode = (string) rand(100000, 999999);
+        $otpCode = (string) random_int(100000, 999999);
         $expiresAt = Carbon::now()->addMinutes(5);
 
         Otp::create([
@@ -157,8 +157,6 @@ class AuthController extends Controller
 
         return response()->json([
             'success' => true,
-            // Kode hanya dikirim lewat WhatsApp; di respons hanya untuk pengembangan lokal
-            'otp' => app()->isLocal() ? $otpCode : null,
             'phone' => $user->phone,
             'name' => $user->name,
             'wag_dispatched' => $dispatch['success'],
@@ -186,11 +184,7 @@ class AuthController extends Controller
             ->where('expires_at', '>=', Carbon::now())
             ->where('otp_code', $code);
 
-        if (!empty($identifier)) {
-            $otpQuery->where('identifier', $identifier);
-        }
-
-        $otpRecord = $otpQuery->latest()->first();
+        $otpRecord = $otpQuery->where('identifier', $identifier)->latest('id')->first();
 
         // Hanya kode OTP yang benar-benar dikirim yang berlaku (tanpa kode master / jalan pintas akun demo)
         $user = $otpRecord ? User::find($otpRecord->user_id) : null;
@@ -210,7 +204,9 @@ class AuthController extends Controller
         }
 
         // Kode sekali pakai
-        $otpRecord->update(['is_used' => true]);
+        if (!Otp::whereKey($otpRecord->id)->where('is_used', false)->update(['is_used' => true])) {
+            return response()->json(['success' => false, 'message' => 'Kode OTP sudah digunakan.'], 422);
+        }
 
         Auth::login($user);
 

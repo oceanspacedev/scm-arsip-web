@@ -2,15 +2,22 @@
   <Dialog
     :open="open"
     :title="modalTitle"
-    description="Pilih satu atau beberapa berkas untuk diunggah ke kategori ini."
+    :description="isUploading ? 'Progres dihitung per berkas.' : 'Pilih satu atau beberapa berkas untuk ditambahkan.'"
     maxWidth="max-w-md"
     @update:open="$emit('update:open', $event)"
   >
-    <div class="space-y-4 text-xs font-sans">
-      <!-- Drag & Drop Area -->
+    <template #icon><PhCloudArrowUp class="size-5 shrink-0" aria-hidden="true" /></template>
+    <div class="space-y-4 text-xs">
+      <UploadProgress v-if="isUploading"
+        :label="preparing ? 'Menyiapkan berkas' : 'Mengunggah dokumen'"
+        :completed="results.length" :total="preparing ? 0 : selectedFiles.length" />
       <div
-        class="border-2 border-dashed rounded-xl p-5 text-center transition-colors cursor-pointer"
-        :class="isDragging ? 'border-slate-500 bg-slate-100/70 dark:bg-slate-800/70' : 'border-slate-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 bg-slate-50/50 dark:bg-slate-900/40 hover:bg-slate-100/40 dark:hover:bg-slate-800/40'"
+        v-else
+        role="button" tabindex="0" aria-label="Pilih berkas dari komputer"
+        class="cursor-pointer rounded-lg border border-dashed px-4 py-7 text-center transition-colors focus-visible:outline-2 focus-visible:outline-blue-500"
+        @keydown.enter.prevent="$refs.fileInput.click()"
+        @keydown.space.prevent="$refs.fileInput.click()"
+        :class="isDragging ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/50' : 'border-neutral-200 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 bg-neutral-50/50 dark:bg-slate-900/40 hover:bg-slate-100/40 dark:hover:bg-slate-800/40'"
         @dragover.prevent="isDragging = true"
         @dragleave.prevent="isDragging = false"
         @drop.prevent="handleFileDrop"
@@ -26,70 +33,62 @@
         />
 
         <div class="flex flex-col items-center justify-center space-y-2">
-          <div class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shadow-2xs">
-            <Upload class="w-5 h-5 stroke-[2]" />
-          </div>
+          <span class="grid size-10 place-items-center rounded-lg border border-neutral-200 bg-white shadow-xs dark:border-slate-600 dark:bg-slate-900">
+            <PhFiles class="size-5" aria-hidden="true" />
+          </span>
           <div>
-            <p class="text-xs font-bold text-slate-800 dark:text-slate-200">
-              Tarik berkas ke sini atau <span class="text-slate-900 dark:text-slate-100 underline font-semibold hover:text-black dark:hover:text-white">pilih dari komputer</span>
-            </p>
-            <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-              Mendukung: <strong>PDF, JPG, PNG</strong> (bisa pilih banyak berkas, maks 15 MB)
-            </p>
+            <p class="text-sm font-medium">Tarik berkas ke sini atau <span class="text-blue-600 dark:text-blue-400">pilih berkas</span></p>
+            <p class="mt-1 text-xs text-neutral-600 dark:text-slate-400">PDF, JPG, PNG · Maksimal 15 MB per berkas</p>
           </div>
         </div>
       </div>
 
       <!-- Selected Files List -->
       <div v-if="selectedFiles.length > 0" class="space-y-2">
-        <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-medium px-1">
-          <span>{{ selectedFiles.length }} berkas dipilih:</span>
+        <div class="flex items-center justify-between text-xs text-neutral-600 dark:text-slate-400 font-medium px-1">
+          <span v-if="isUploading" role="status">{{ results.length }} dari {{ selectedFiles.length }} berkas diproses</span>
+          <span v-else>{{ selectedFiles.length }} berkas dipilih</span>
           <button
+            v-if="!isUploading"
             type="button"
-            class="text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
-            :disabled="isUploading"
+            class="inline-flex cursor-pointer items-center gap-1 text-rose-600 hover:underline dark:text-rose-400"
             @click="selectedFiles = []"
           >
-            Hapus Semua
+            <PhTrash class="size-3.5" aria-hidden="true" /> Hapus semua
           </button>
         </div>
 
-        <div class="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+        <div class="max-h-[min(42dvh,18rem)] space-y-1.5 overflow-y-auto px-0.5 py-0.5">
           <div
             v-for="(f, idx) in selectedFiles"
             :key="idx"
-            class="p-2.5 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 shadow-2xs"
+            class="p-2.5 bg-white dark:bg-slate-900 rounded-lg border border-neutral-200 dark:border-slate-700 flex items-center justify-between gap-2 shadow-2xs"
           >
-            <div class="flex items-center gap-2 min-w-0">
-              <FileText class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
+            <div class="flex items-center gap-2.5 min-w-0">
+              <component :is="f.type?.startsWith('image/') ? PhFileImage : PhFilePdf" aria-hidden="true" class="size-5 shrink-0 text-neutral-500 dark:text-slate-400" />
               <div class="min-w-0">
-                <p class="font-semibold text-slate-800 dark:text-slate-200 truncate text-xs">{{ f.name }}</p>
-                <p class="text-[10px] text-slate-400 dark:text-slate-500 font-mono">{{ formatSize(f.size) }}</p>
+                <p class="text-ui font-medium wrap-anywhere">{{ f.name }}</p>
+                <p class="text-xs text-neutral-600 dark:text-slate-400">{{ formatSize(f.size) }}</p>
               </div>
             </div>
+            <span v-if="isUploading && idx < results.length" class="program-status shrink-0"
+              :class="results[idx] ? 'status-green' : 'status-red'">
+              {{ results[idx] ? 'Tersimpan' : 'Gagal' }}
+            </span>
+            <span v-else-if="isUploading" class="program-status shrink-0"
+              :class="idx === results.length ? 'status-blue' : 'status-amber'">
+              {{ idx !== results.length ? 'Menunggu' : preparing ? 'Disiapkan' : 'Mengunggah' }}
+            </span>
             <button
               v-if="!isUploading"
               type="button"
-              class="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded transition-colors cursor-pointer"
+              class="kumo-action kumo-ghost kumo-delete size-8 px-0"
+              :aria-label="'Batalkan ' + f.name"
               title="Batalkan berkas ini"
               @click="removeFile(idx)"
             >
-              <X class="w-3.5 h-3.5" />
+              <PhX class="size-4" aria-hidden="true" />
             </button>
-          </div>
-        </div>
-
-        <!-- Progress Bar when Uploading -->
-        <div v-if="isUploading" class="p-3 bg-slate-50 dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700 space-y-1.5">
-          <div class="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300">
-            <span>Mengunggah berkas...</span>
-            <span class="font-mono font-bold">{{ uploadProgress }}%</span>
-          </div>
-          <div class="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
-            <div
-              class="bg-slate-900 dark:bg-slate-100 h-1.5 rounded-full transition-all duration-300"
-              :style="{ width: uploadProgress + '%' }"
-            ></div>
           </div>
         </div>
       </div>
@@ -97,31 +96,21 @@
 
     <template #footer>
       <div class="flex items-center justify-end gap-2">
-        <Button
-          variant="outline"
-          size="sm"
+        <button type="button" class="kumo-action kumo-action-lg"
           :disabled="isUploading"
           @click="$emit('update:open', false)"
         >
           Batal
-        </Button>
+        </button>
         <button
           type="button"
-          class="h-8 px-3.5 rounded-lg text-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium"
+          class="btn-save"
           :disabled="selectedFiles.length === 0 || isUploading"
           @click="startUpload"
         >
-          <svg
-            v-if="isUploading"
-            class="animate-spin -ml-0.5 mr-1 h-3.5 w-3.5 text-current"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-          >
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-          </svg>
-          <span>Unggah {{ selectedFiles.length > 0 ? `(${selectedFiles.length}) Berkas` : 'Berkas' }}</span>
+          <PhUploadSimple v-if="!isUploading" class="size-4" aria-hidden="true" />
+          <span v-if="isUploading">Mengunggah…</span>
+          <span v-else>Unggah {{ selectedFiles.length > 0 ? `(${selectedFiles.length}) Berkas` : 'Berkas' }}</span>
         </button>
       </div>
     </template>
@@ -129,15 +118,18 @@
 </template>
 
 <script setup>
+import { PhCloudArrowUp, PhFileImage, PhFilePdf, PhFiles, PhTrash, PhUploadSimple, PhX } from '@phosphor-icons/vue';
 import { ref, computed, watch } from 'vue';
-import { Upload, FileText, X } from 'lucide-vue-next';
+
 import Dialog from '../ui/Dialog.vue';
-import Button from '../ui/Button.vue';
+import UploadProgress from '../ui/UploadProgress.vue';
+
 import { useTaxStore } from '../../store/taxStore';
 
 const store = useTaxStore();
 
 const props = defineProps({
+  programId: [String, Number],
   open: {
     type: Boolean,
     default: false
@@ -152,11 +144,12 @@ const props = defineProps({
   }
 });
 
-const emit = defineEmits(['update:open', 'uploaded']);
+const emit = defineEmits(['update:open']);
 
 const isDragging = ref(false);
 const selectedFiles = ref([]);
-const uploadProgress = ref(0);
+const results = ref([]);
+const preparing = ref(false);
 const isUploading = ref(false);
 
 const modalTitle = computed(() => {
@@ -166,7 +159,8 @@ const modalTitle = computed(() => {
 watch(() => props.open, (isOpen) => {
   if (isOpen) {
     selectedFiles.value = [];
-    uploadProgress.value = 0;
+    results.value = [];
+    preparing.value = false;
     isUploading.value = false;
   }
 });
@@ -228,37 +222,41 @@ async function readFileAsDataUrl(file) {
 }
 
 async function startUpload() {
-  if (selectedFiles.value.length === 0) return;
+  if (isUploading.value || !selectedFiles.value.length || props.programId == null) return;
 
   isUploading.value = true;
-  uploadProgress.value = 20;
+  preparing.value = true;
 
-  const total = selectedFiles.value.length;
+  const files = selectedFiles.value;
+  const { programId, docType } = props;
   const uploadedResults = [];
 
-  for (let i = 0; i < total; i++) {
-    const file = selectedFiles.value[i];
+  for (const file of files) {
     const dataUrl = await readFileAsDataUrl(file);
     const sizeFormatted = formatSize(file.size);
 
     uploadedResults.push({
-      docType: props.docType,
-      file: file,
+      docType,
+      file,
       name: file.name,
       sizeFormatted: sizeFormatted,
       type: file.type || 'application/pdf',
       dataUrl: dataUrl
     });
-
-    uploadProgress.value = Math.min(95, Math.round(((i + 1) / total) * 90));
   }
 
-  uploadProgress.value = 100;
-
-  setTimeout(() => {
-    emit('uploaded', uploadedResults);
-    isUploading.value = false;
-    emit('update:open', false);
-  }, 200);
+  // Capture this batch so a later dialog cannot redirect uploads or inherit results.
+  if (files === selectedFiles.value) preparing.value = false;
+  try {
+    for (const file of uploadedResults) {
+      const saved = await store.uploadDocument(programId, docType, file);
+      if (files === selectedFiles.value) results.value.push(saved);
+    }
+  } finally {
+    if (files === selectedFiles.value) {
+      isUploading.value = false;
+      emit('update:open', false);
+    }
+  }
 }
 </script>

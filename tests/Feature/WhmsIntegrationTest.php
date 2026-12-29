@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\DocumentUploadLog;
 use App\Models\Program;
 use App\Models\ProgramDocument;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -364,7 +365,8 @@ class WhmsIntegrationTest extends TestCase
             Http::assertSent(fn ($request) => $request->method() === 'DELETE' && str_ends_with($request->url(), '/'.$firstPath));
 
             // Berkas tetap terbuka lewat URL dokumen di program barunya
-            $this->get(parse_url($document->file_url, PHP_URL_PATH))->assertOk();
+            $viewer = User::factory()->create(['role' => 'Admin SCM', 'status' => 'approved']);
+            $this->actingAs($viewer)->get(parse_url($document->file_url, PHP_URL_PATH))->assertOk();
 
             // Dengan replace pun sama
             $this->sendPurchaseOrderPhoto($wrong, replace: true)

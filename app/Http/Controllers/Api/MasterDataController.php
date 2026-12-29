@@ -153,6 +153,15 @@ class MasterDataController extends Controller
 
     public function addItem(Request $request)
     {
+        // Pilihan baru pada formulir program. Konfigurasi pajak tetap khusus admin.
+        if (!$request->user()->isAdmin()) {
+            abort_unless(
+                $request->user()->canAny(['add_program', 'edit_purchase'])
+                && in_array($request->input('type'), ['categories', 'brands', 'companies', 'suppliers'], true),
+                403
+            );
+        }
+
         $validated = $request->validate([
             'type' => 'required|string|in:categories,brands,companies,warehouses,suppliers,payment_statuses,ppn_rules',
             'item' => 'required',
@@ -226,6 +235,7 @@ class MasterDataController extends Controller
             $exists = false;
             foreach ($current['suppliers'] as &$s) {
                 if (strcasecmp($s['name'], $name) === 0) {
+                    abort_unless($request->user()->isAdmin(), 403);
                     $s['npwp'] = $npwp ?: ($s['npwp'] ?? '');
                     $s['phone'] = $phone ?: ($s['phone'] ?? '');
                     $exists = true;

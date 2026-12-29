@@ -3,15 +3,15 @@
     <!-- Program terpilih: nama + No. PO/SJ, karena banyak program bernama sama -->
     <div
       v-if="chosen"
-      class="flex items-start gap-2 rounded-md border border-slate-300 dark:border-slate-600 px-2.5 py-1.5"
+      class="flex items-start gap-2 rounded-lg border border-neutral-200 px-2.5 py-1.5 dark:border-slate-700"
     >
       <div class="min-w-0 flex-1">
-        <p class="truncate font-medium text-slate-800 dark:text-slate-200">{{ programTitle(chosen) }}</p>
-        <p class="truncate text-[11px] text-slate-500 dark:text-slate-400">{{ programMeta(chosen) }}</p>
+        <p class="wrap-anywhere text-sm font-medium text-slate-800 dark:text-slate-200">{{ programTitle(chosen) }}</p>
+        <p class="wrap-anywhere text-xs text-slate-500 dark:text-slate-400">{{ programMeta(chosen) }}</p>
       </div>
       <button
         type="button"
-        class="shrink-0 text-[11px] font-medium text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 cursor-pointer disabled:cursor-not-allowed"
+        class="kumo-action kumo-ghost kumo-action-sm"
         :disabled="disabled"
         @click="change"
       >
@@ -32,7 +32,7 @@
         autocomplete="off"
         :placeholder="placeholder"
         :disabled="disabled"
-        class="w-full h-8 px-2.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-slate-400"
+        class="data-control h-9 w-full"
         @focus="open"
         @input="open"
         @blur="isOpen = false"
@@ -48,13 +48,13 @@
         :id="listId"
         ref="listEl"
         role="listbox"
-        class="mt-1 max-h-56 overflow-y-auto rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+        class="dropdown-panel mt-1 max-h-56 overflow-y-auto overscroll-contain p-1.5"
         @mousedown.prevent
       >
         <template v-for="section in sections" :key="section.label">
           <p
             v-if="sections.length > 1"
-            class="px-2.5 pt-2 pb-1 text-[10px] font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500"
+            class="px-2.5 pt-2 pb-1 text-xs font-medium text-neutral-600 dark:text-slate-500"
           >
             {{ section.label }}
           </p>
@@ -64,19 +64,19 @@
             :key="row.program.id"
             role="option"
             :aria-selected="row.index === activeIndex"
-            class="px-2.5 py-1.5 cursor-pointer"
+            class="dropdown-item flex-col items-stretch gap-0"
             :class="row.index === activeIndex ? 'bg-slate-100 dark:bg-slate-800' : ''"
             @mouseenter="activeIndex = row.index"
             @click="choose(row.program)"
           >
-            <p class="truncate font-medium text-slate-800 dark:text-slate-200">{{ programTitle(row.program) }}</p>
-            <p class="truncate text-[11px] text-slate-500 dark:text-slate-400">{{ programMeta(row.program) }}</p>
+            <p class="wrap-anywhere font-medium text-slate-800 dark:text-slate-200">{{ programTitle(row.program) }}</p>
+            <p class="wrap-anywhere text-xs text-slate-500 dark:text-slate-400">{{ programMeta(row.program) }}</p>
           </div>
         </template>
-        <p v-if="options.length === 0" class="px-2.5 py-2 text-slate-400 dark:text-slate-500">Tidak ada program yang cocok.</p>
+        <p v-if="options.length === 0" class="px-2.5 py-2 text-xs text-slate-400 dark:text-slate-500">Tidak ada program yang cocok.</p>
         <p
           v-if="matches.hidden > 0"
-          class="px-2.5 py-1.5 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-400 dark:text-slate-500"
+          class="px-2.5 py-1.5 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-400 dark:text-slate-500"
         >
           {{ matches.hidden }} program lain, ketik untuk mempersempit.
         </p>

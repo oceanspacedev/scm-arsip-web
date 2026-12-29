@@ -3,6 +3,9 @@ import AppShell from '../components/layout/AppShell.vue';
 import DashboardView from '../views/DashboardView.vue';
 import ProgramsView from '../views/ProgramsView.vue';
 import ProgramDetailView from '../views/ProgramDetailView.vue';
+import HistoryView from '../views/HistoryView.vue';
+import RolePermissionsView from '../views/RolePermissionsView.vue';
+import MasterDataView from '../views/MasterDataView.vue';
 import SettingsView from '../views/SettingsView.vue';
 import UsersView from '../views/UsersView.vue';
 import LoginView from '../views/LoginView.vue';
@@ -14,7 +17,7 @@ const routes = [
         path: '/login',
         name: 'login',
         component: LoginView,
-        meta: { title: 'Masuk - SCM TaxVault', public: true }
+        meta: { title: 'Masuk - Arsip Dokumen Pajak', public: true }
     },
     {
         path: '/register',
@@ -32,49 +35,49 @@ const routes = [
                 path: 'dashboard',
                 name: 'dashboard',
                 component: DashboardView,
-                meta: { title: 'Overview - SCM TaxVault' }
+                meta: { title: 'Dashboard - Arsip Dokumen Pajak' }
             },
             {
                 path: 'programs',
                 name: 'programs',
                 component: ProgramsView,
-                meta: { title: 'Arsip Program - SCM TaxVault' }
+                meta: { title: 'Arsip Program - Arsip Dokumen Pajak' }
             },
             {
                 path: 'programs/:id',
                 name: 'program-detail',
                 component: ProgramDetailView,
-                meta: { title: 'Detail Program - SCM TaxVault' }
+                meta: { title: 'Detail Program - Arsip Dokumen Pajak' }
             },
             {
                 path: 'history',
                 name: 'history',
-                component: () => import('../views/HistoryView.vue'),
-                meta: { title: 'History - SCM TaxVault' }
+                component: HistoryView,
+                meta: { title: 'History - Arsip Dokumen Pajak' }
             },
             {
                 path: 'users',
                 name: 'users',
                 component: UsersView,
-                meta: { title: 'Manajemen User - SCM TaxVault' }
+                meta: { title: 'Manajemen User - Arsip Dokumen Pajak' }
             },
             {
                 path: 'permissions',
                 name: 'permissions',
-                component: () => import('../views/RolePermissionsView.vue'),
-                meta: { title: 'Hak Akses & Role - SCM TaxVault' }
+                component: RolePermissionsView,
+                meta: { title: 'Hak Akses & Role - Arsip Dokumen Pajak' }
             },
             {
                 path: 'master-data',
                 name: 'master-data',
-                component: () => import('../views/MasterDataView.vue'),
-                meta: { title: 'Data Master - SCM TaxVault' }
+                component: MasterDataView,
+                meta: { title: 'Data Master - Arsip Dokumen Pajak' }
             },
             {
                 path: 'settings',
                 name: 'settings',
                 component: SettingsView,
-                meta: { title: 'Pengaturan - SCM TaxVault' }
+                meta: { title: 'Pengaturan - Arsip Dokumen Pajak' }
             },
         ]
     },

@@ -215,13 +215,11 @@ class WhmsIntegrationController extends Controller
             ];
         }
 
-        if ($program->documents()->distinct()->count('type') >= 3) {
-            $program->update(['status' => 'Lengkap']);
-        }
+        $program->syncDocumentStatus();
 
         // Program asal foto yang dipindah dihitung ulang seperti saat dokumen dihapus
         foreach (Program::findMany(array_unique($previousProgramIds)) as $previous) {
-            $previous->markIncompleteIfDocumentsMissing();
+            $previous->syncDocumentStatus();
         }
 
         return response()->json([
@@ -306,10 +304,7 @@ class WhmsIntegrationController extends Controller
                 'uploaded_at' => Carbon::now(),
             ]);
 
-            // Sama seperti upload manual: lengkap jika Invoice, Faktur, dan Memo/DO sudah ada
-            if ($program->documents()->distinct()->count('type') >= 3) {
-                $program->update(['status' => 'Lengkap']);
-            }
+            $program->syncDocumentStatus();
 
             DocumentUploadLog::create([
                 'program_id' => $program->id,

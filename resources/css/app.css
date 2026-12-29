@@ -4,8 +4,14 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-    --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --font-mono: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-sans: "Geist Variable", "Geist", sans-serif;
+    --font-mono: var(--font-sans);
+    --text-ui: 0.8125rem;
+    --text-ui--line-height: 1.25rem;
+    --text-menu: 0.9375rem;
+    --text-menu--line-height: 1.25rem;
+    --text-login: 1.75rem;
+    --text-login--line-height: 1.25;
 }
 
 @layer base {
@@ -16,7 +22,6 @@
         --color-primary-border: #BFDBFE;
         --color-background: #F8FAFC;
         --color-surface: #FFFFFF;
-        --color-sidebar: #FFFFFF;
         --color-foreground: #0F172A;
         --color-muted: #64748B;
         --color-border: #E2E8F0;
@@ -30,8 +35,12 @@
         font-family: var(--font-sans);
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
-        font-size: 0.875rem;
+        font-size: 1rem;
         line-height: 1.55;
+    }
+
+    option {
+        @apply text-ui;
     }
 
     .tabular-nums {
@@ -39,7 +48,7 @@
     }
 
     h1, h2, h3, h4, h5, h6 {
-        letter-spacing: -0.02em;
+        letter-spacing: normal;
         line-height: 1.25;
     }
 }
@@ -77,18 +86,16 @@ button, a, input, select, textarea {
 }
 
 @layer base {
-  /* Sidebar: putih bersih dengan palet slate yang sama seperti konten */
+  /* Sidebar */
   :root {
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 215.3 19.3% 34.5%;
-    --sidebar-primary: 222.2 47.4% 11.2%;
-    --sidebar-primary-foreground: 210 40% 98%;
-    --sidebar-accent: 210 40% 96.1%;
-    --sidebar-accent-foreground: 222.2 47.4% 11.2%;
-    --sidebar-border: 214.3 31.8% 91.4%;
-    --sidebar-ring: 215 20.2% 65.1%;
-
-    --sidebar: hsl(0 0% 100%);
+    --sidebar-foreground: 0 0% 28%;
+    --sidebar-primary: 0 0% 94%;
+    --sidebar-primary-foreground: 0 0% 10%;
+    --sidebar-accent: 0 0% 97%;
+    --sidebar-accent-foreground: 0 0% 10%;
+    --sidebar-border: 0 0% 90%;
+    --sidebar-ring: 0 0% 45%;
   }
 
   .dark {
@@ -98,22 +105,19 @@ button, a, input, select, textarea {
     --color-primary-border: #334155;
     --color-background: #090D16;
     --color-surface: #0F172A;
-    --color-sidebar: #0F172A;
     --color-foreground: #F8FAFC;
     --color-muted: #94A3B8;
     --color-border: #1E293B;
     --color-border-subtle: #1E293B;
 
     --sidebar-background: 222.2 47.4% 11.2%;
-    --sidebar-foreground: 215 20.2% 65.1%;
-    --sidebar-primary: 210 40% 98%;
-    --sidebar-primary-foreground: 222.2 47.4% 11.2%;
+    --sidebar-foreground: 215 20% 80%;
+    --sidebar-primary: 217.2 32.6% 20%;
+    --sidebar-primary-foreground: 210 40% 98%;
     --sidebar-accent: 217.2 32.6% 17.5%;
     --sidebar-accent-foreground: 210 40% 98%;
     --sidebar-border: 217.2 32.6% 17.5%;
     --sidebar-ring: 215 20.2% 65.1%;
-
-    --sidebar: hsl(222.2 47.4% 11.2%);
   }
 }
 
@@ -145,7 +149,7 @@ button, a, input, select, textarea {
     outline-color: rgb(37 99 235 / 0.5);
   }
   body {
-    background-color: #F8FAFC;
+    background-color: #fff;
     color: #0F172A;
   }
   .dark body {
@@ -161,4 +165,341 @@ button, a, input, select, textarea {
   .dark ::-webkit-scrollbar-thumb:hover {
     background: #475569;
   }
+}
+
+@layer components {
+    .kumo-dialog {
+        @apply rounded-xl bg-white text-neutral-900 shadow-xl ring-1 ring-black/10 dark:bg-slate-900 dark:text-slate-100 dark:ring-white/15;
+    }
+
+    .kumo-dialog-actions {
+        @apply flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-neutral-200 bg-neutral-50 px-5 py-3 dark:border-slate-700 dark:bg-slate-800/60;
+    }
+
+    .kumo-action, .btn-add, .btn-save {
+        @apply inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border text-ui font-medium whitespace-nowrap shadow-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .kumo-action {
+        @apply min-h-8 border-neutral-200 bg-white px-2.5 py-1 text-neutral-800 hover:bg-neutral-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700;
+    }
+
+    .kumo-action-sm {
+        @apply min-h-7 gap-1 rounded-md px-2 py-0.5 text-xs;
+    }
+
+    .kumo-action-lg, .btn-add, .btn-save {
+        @apply min-h-9 px-3 py-1.5;
+    }
+
+    .kumo-action[data-state="open"] {
+        @apply border-neutral-300 bg-neutral-100 dark:border-slate-500 dark:bg-slate-700;
+    }
+
+    .kumo-action.kumo-danger {
+        @apply border-rose-700 bg-rose-600 text-white hover:bg-rose-700 dark:border-rose-500;
+    }
+
+    .kumo-action.kumo-ghost {
+        @apply border-transparent bg-transparent text-neutral-600 shadow-none hover:bg-neutral-100 hover:text-neutral-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white;
+    }
+
+    .kumo-action.kumo-delete {
+        @apply hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/50 dark:hover:text-rose-300;
+    }
+
+    .btn-add,
+    .btn-save {
+        @apply border-[#1269ed] bg-linear-to-b from-[#428aff] to-[#0867ef] text-white inset-shadow-[0_1px_0_#ffffff45] transition hover:brightness-95;
+    }
+
+    @media (pointer: coarse) {
+        .kumo-action-lg, .btn-add, .btn-save {
+            min-height: 2.5rem;
+        }
+    }
+
+    .page-title {
+        @apply text-2xl font-semibold leading-tight tracking-tight text-neutral-900 dark:text-slate-100;
+        overflow-wrap: anywhere;
+    }
+
+    .page-title + p {
+        @apply mt-1.5 text-xs leading-normal text-neutral-600 dark:text-slate-400;
+    }
+
+    .page-button {
+        @apply inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-neutral-200 text-neutral-700 enabled:hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:text-slate-200 dark:enabled:hover:bg-slate-800;
+    }
+
+    .filter-field {
+        display: grid;
+        gap: 0.375rem;
+        min-width: 0;
+    }
+
+    .filter-field > span, form label.block {
+        @apply text-ui font-medium leading-normal text-neutral-700;
+    }
+
+    .program-status {
+        @apply inline-flex min-h-6 max-w-full items-center justify-center rounded-full px-2.5 py-1 align-middle text-xs leading-4 font-medium whitespace-normal wrap-anywhere;
+    }
+
+    .program-status.status-green {
+        @apply bg-emerald-50 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300;
+    }
+    .program-status.status-amber {
+        @apply bg-amber-50 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300;
+    }
+    .program-status.status-red {
+        @apply bg-red-50 text-red-700 dark:bg-red-400/15 dark:text-red-300;
+    }
+    .program-status.status-blue {
+        @apply bg-blue-50 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300;
+    }
+    .program-status.status-violet {
+        @apply bg-violet-50 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300;
+    }
+    .program-status.status-neutral {
+        @apply bg-neutral-100 text-neutral-700 dark:bg-slate-700 dark:text-slate-200;
+    }
+    button.program-status {
+        @apply text-center hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:hover:brightness-125;
+    }
+    button.program-status[data-state="open"] {
+        @apply ring-2 ring-current/25;
+    }
+
+    .status-badge {
+        @apply inline-flex min-h-6 items-center gap-1.5 whitespace-nowrap text-xs font-normal text-neutral-900 dark:text-slate-100;
+    }
+
+    .status-badge::before {
+        content: "";
+        @apply size-1.5 shrink-0 rounded-full;
+        background: var(--status-color, var(--color-slate-500));
+    }
+
+    .status-green::before {
+        content: none;
+    }
+
+    .status-green > .status-check {
+        @apply size-3.5 shrink-0 text-green-600 dark:text-green-400;
+    }
+
+    .status-red { --status-color: #dc2626; }
+    .status-amber { --status-color: #bd5009; }
+    .status-blue { --status-color: #2563eb; }
+    .status-green { --status-color: #087a50; }
+    .status-neutral { --status-color: #475569; }
+
+    .data-control {
+        min-width: 0;
+        height: 2.5rem;
+        padding-inline: 0.75rem;
+        border: 1px solid var(--color-neutral-200);
+        color: #262626;
+        @apply text-sm;
+        background: white;
+        border-radius: 0.5rem;
+    }
+
+    .data-control:focus-visible {
+        @apply border-blue-400 ring-2 ring-blue-500/20 outline-none;
+    }
+
+    @media (pointer: fine) {
+        .data-control.toolbar-control {
+            height: 2.25rem;
+        }
+    }
+
+    .dropdown-trigger {
+        @apply inline-flex min-w-0 cursor-pointer items-center justify-between gap-2 text-left font-normal shadow-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .dropdown-trigger:hover:not(:disabled) {
+        @apply border-neutral-300 dark:border-slate-500;
+    }
+
+    .dropdown-trigger:is(:focus-visible, [data-state="open"]) {
+        @apply border-blue-400 ring-2 ring-blue-500/20 outline-none;
+    }
+
+    .dropdown-panel {
+        @apply z-[80] rounded-lg bg-white text-ui text-neutral-900 shadow-lg ring-1 ring-neutral-200 dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-700;
+    }
+
+    .select-panel {
+        @apply flex flex-col overflow-hidden;
+        min-width: var(--reka-select-trigger-width);
+        max-width: min(var(--reka-select-content-available-width), max(24rem, var(--reka-select-trigger-width)));
+        max-height: min(20rem, var(--reka-select-content-available-height));
+    }
+
+    .dropdown-item {
+        @apply flex min-h-8 cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-left text-ui font-normal wrap-anywhere outline-none select-none;
+    }
+
+    .dropdown-item:is([data-highlighted], :hover, :focus-visible) {
+        @apply bg-neutral-100 dark:bg-slate-800;
+    }
+
+    .dropdown-item:focus-visible {
+        @apply ring-2 ring-blue-500 ring-inset;
+    }
+
+    .dropdown-item[data-disabled] {
+        @apply pointer-events-none opacity-50;
+    }
+
+    /* Shared Vue tables, with a compact Kumo-style header and pinned actions. */
+    .data-table {
+        --table-border: var(--color-neutral-200);
+        --table-surface: #fff;
+        --table-header: var(--color-neutral-100);
+        --table-hover: #fafafa;
+        --table-muted: #606772;
+        @apply isolate w-full border-separate border-spacing-0 text-left text-sm leading-5 tracking-[-0.01em] text-neutral-950;
+        background: var(--table-surface);
+    }
+
+    .data-table :is(th, td) {
+        height: 3rem;
+        padding: 0.5rem clamp(0.625rem, 2.5vw - 1.5rem, 1rem);
+    }
+
+    .data-table th {
+        position: relative;
+        height: 2.75rem;
+        @apply text-ui font-medium;
+        color: var(--table-muted);
+        border-bottom: 1px solid var(--table-border);
+        background: var(--table-header);
+    }
+
+    .data-table th + th::after {
+        content: "";
+        position: absolute;
+        inset: 50% auto auto 0;
+        transform: translateY(-50%);
+        height: 1.25rem;
+        border-left: 1px solid var(--table-border);
+    }
+
+    .data-table tbody tr {
+        background: var(--table-surface);
+        transition: background-color 120ms ease;
+    }
+
+    .data-table tbody tr + tr td {
+        border-top: 1px solid var(--table-border);
+    }
+
+    .data-table tbody tr:is(:hover, :focus-within) {
+        background: var(--table-hover);
+    }
+
+    .data-table td.sticky {
+        background: inherit;
+    }
+
+    .data-table .sticky.right-0::before {
+        content: "";
+        position: absolute;
+        inset: 0 100% 0 auto;
+        width: 0.625rem;
+        background: linear-gradient(to right, transparent, var(--table-surface));
+        pointer-events: none;
+    }
+
+    .program-table td {
+        padding-block: 0.375rem;
+    }
+
+    .program-summary :is(th, td) {
+        overflow-wrap: anywhere;
+    }
+
+    .data-table .table-meta {
+        color: var(--table-muted);
+        @apply text-xs;
+    }
+
+    .data-table .row-action {
+        @apply inline-flex size-8 cursor-pointer items-center justify-center rounded-md disabled:cursor-not-allowed;
+        color: var(--table-muted);
+    }
+
+    .data-table .row-action svg {
+        @apply size-4;
+    }
+
+    .data-table .row-action:is(:hover, :focus-visible) {
+        color: inherit;
+        background: color-mix(in srgb, currentColor 7%, transparent);
+    }
+
+    .data-table .row-action-danger:is(:hover, :focus-visible) {
+        color: #b13644;
+    }
+
+    .permission-value {
+        padding: 0.125rem 0.5rem;
+        border: 1px solid var(--color-border);
+        border-radius: 0.25rem;
+        color: #606772;
+    }
+
+    [aria-checked="true"] .permission-value {
+        color: #166953;
+        background: #edf8f3;
+        border-color: #c6e6db;
+    }
+
+    .dark {
+        & .filter-field > span, & form label.block {
+            color: #b8c2d1;
+        }
+
+        & .data-control {
+            color-scheme: dark;
+            background: #1e293b;
+            color: #f1f5f9;
+            border-color: #334155;
+        }
+
+        & .data-table {
+            --table-border: #293548;
+            --table-surface: #111827;
+            --table-header: #192334;
+            --table-hover: #1b2637;
+            --table-muted: #a6b3c5;
+            color: #e2e8f0;
+        }
+
+        & .data-table th {
+            color: #cbd5e1;
+        }
+
+        & .status-badge::before {
+            filter: brightness(1.5);
+        }
+
+        & .data-table .row-action-danger:is(:hover, :focus-visible) {
+            color: #fda4af;
+        }
+
+        & .permission-value {
+            color: #cbd5e1;
+            border-color: #475569;
+        }
+
+        & [aria-checked="true"] .permission-value {
+            color: #a7f3d0;
+            background: #143a32;
+        }
+    }
 }

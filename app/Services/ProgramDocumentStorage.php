@@ -5,13 +5,12 @@ namespace App\Services;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Penyimpanan berkas dokumen program (Invoice, Faktur Pajak, Memo/DO).
  *
- * Berkas baru disimpan ke S3 (SeaweedFS) dengan key berawalan dokumen_program/. Jika S3 belum
- * dikonfigurasi atau unggahan gagal, berkas disimpan di public/uploads/documents seperti sebelumnya,
- * jadi unggahan tidak pernah gagal karena S3. Lokasi berkas dibedakan dari awalan file_path.
+ * Simpan ke S3 atau disk privat. Dokumen lama masih dapat dibaca dari folder sebelumnya.
  */
 class ProgramDocumentStorage
 {
@@ -41,7 +40,7 @@ class ProgramDocumentStorage
             }
         }
 
-        $file->move(public_path(self::LOCAL_DIR), $storedName);
+        Storage::disk('arsip_documents')->putFileAs('', $file, $storedName);
 
         return ['path' => self::LOCAL_DIR . '/' . $storedName, 'size' => $size, 'storage' => 'local'];
     }
@@ -49,6 +48,14 @@ class ProgramDocumentStorage
     public static function s3Key(string $programId, string $storedName): string
     {
         return self::S3_PREFIX . preg_replace('/[^A-Za-z0-9_-]/', '_', $programId) . '/' . $storedName;
+    }
+
+    public static function localPath(string $path): string
+    {
+        $name = basename($path);
+        $private = Storage::disk('arsip_documents')->path($name);
+
+        return is_file($private) ? $private : public_path(self::LOCAL_DIR.'/'.$name);
     }
 
     public static function isInS3(?string $path): bool
@@ -71,7 +78,7 @@ class ProgramDocumentStorage
             return (new SeaweedStorageService())->getObject($path);
         }
 
-        $localPath = public_path($path);
+        $localPath = self::localPath($path);
         if (!is_file($localPath)) {
             return null;
         }
@@ -93,8 +100,9 @@ class ProgramDocumentStorage
             return;
         }
 
-        if (is_file(public_path($path))) {
-            @unlink(public_path($path));
+        $localPath = self::localPath($path);
+        if (is_file($localPath)) {
+            @unlink($localPath);
         }
     }
 

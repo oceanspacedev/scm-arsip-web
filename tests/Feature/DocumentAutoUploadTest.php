@@ -4,14 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\Program;
 use App\Models\ProgramDocument;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
-use Tests\TestCase;
+use Tests\ScmApiTestCase;
 
-class DocumentAutoUploadTest extends TestCase
+class DocumentAutoUploadTest extends ScmApiTestCase
 {
-    use RefreshDatabase;
 
     /** Invoice contoh: CV TOP SELULAR → PT. ARIS KEEP GOING, No Surat Jalan 2609000804 */
     private const INVOICE = [
@@ -65,14 +63,6 @@ class DocumentAutoUploadTest extends TestCase
         $this->program('P2', '2609000999', ['dpp_amount' => 2313743, 'ppn_amount' => 277649]);
     }
 
-    protected function tearDown(): void
-    {
-        foreach (ProgramDocument::pluck('file_path') as $path) {
-            @unlink(public_path($path));
-        }
-        parent::tearDown();
-    }
-
     /** Seperti data hasil impor: company berisi penjual, supplier berisi pembeli */
     private function program(string $id, string $sj, array $overrides = []): Program
     {
@@ -108,7 +98,7 @@ class DocumentAutoUploadTest extends TestCase
         return $this->post('/api/documents/auto-upload', [
             'file' => UploadedFile::fake()->createWithContent($name, "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"),
             ...$extra,
-        ], ['Accept' => 'application/json', 'X-User-Role' => 'Admin SCM', ...$headers]);
+        ], ['Accept' => 'application/json', ...$headers]);
     }
 
     public function test_invoice_goes_to_the_program_with_the_same_sj_number()
@@ -338,7 +328,8 @@ class DocumentAutoUploadTest extends TestCase
 
     public function test_warehouse_staff_cannot_upload_invoices_or_fakturs()
     {
-        $this->upload([], ['X-User-Role' => 'Staff Gudang'])->assertForbidden();
+        $this->signInAs('Staff Gudang');
+        $this->upload()->assertForbidden();
 
         Http::assertNothingSent();
     }

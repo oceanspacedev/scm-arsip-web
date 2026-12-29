@@ -29,7 +29,7 @@ class MoveDocumentsToS3 extends Command
         $moved = 0;
 
         foreach ($documents as $document) {
-            $localPath = public_path($document->file_path);
+            $localPath = ProgramDocumentStorage::localPath($document->file_path);
             if (!is_file($localPath)) {
                 $this->warn("Lewati {$document->id}: berkas lokal tidak ditemukan ({$document->file_path})");
                 continue;

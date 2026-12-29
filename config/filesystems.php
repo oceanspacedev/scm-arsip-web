@@ -47,12 +47,11 @@ return [
             'report' => false,
         ],
 
-        // Folder dokumen program yang sudah dipakai frontend (file_path = uploads/documents/...)
+        // Dokumen lokal hanya dilayani lewat rute terautentikasi.
         'arsip_documents' => [
             'driver' => 'local',
-            'root' => public_path('uploads/documents'),
-            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/uploads/documents',
-            'visibility' => 'public',
+            'root' => storage_path('app/private/documents'),
+            'visibility' => 'private',
             'throw' => true,
             'report' => false,
         ],

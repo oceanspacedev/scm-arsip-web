@@ -2,13 +2,11 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
+use Tests\ScmApiTestCase;
 use App\Models\Program;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 
-class UpdateEmptyFieldsTest extends TestCase
+class UpdateEmptyFieldsTest extends ScmApiTestCase
 {
-    use RefreshDatabase;
     public function test_can_clear_invoice_and_faktur_fields()
     {
         $program = Program::create([
@@ -25,8 +23,6 @@ class UpdateEmptyFieldsTest extends TestCase
             'invoice_number' => '',
             'faktur_number' => '',
             'faktur_date' => ''
-        ], [
-            'X-User-Role' => 'Admin SCM'
         ]);
 
         $res->assertStatus(200);

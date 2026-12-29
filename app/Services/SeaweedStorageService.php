@@ -20,11 +20,11 @@ class SeaweedStorageService
 
     public function __construct()
     {
-        $this->accessKey = env('AWS_ACCESS_KEY_ID', 'seaweedfs-its');
-        $this->secretKey = env('AWS_SECRET_ACCESS_KEY', 'xK9mP2vQ8nR4tY6wZ1cB3dF5gH7jL0oS9aU2eI4kM6n=');
+        $this->accessKey = env('AWS_ACCESS_KEY_ID', '');
+        $this->secretKey = env('AWS_SECRET_ACCESS_KEY', '');
         $this->region = env('AWS_DEFAULT_REGION', 'us-east-1');
         $this->bucket = env('AWS_BUCKET', 'SCM');
-        $this->endpoint = rtrim(env('AWS_ENDPOINT', 'https://storage.completeselular.com'), '/');
+        $this->endpoint = rtrim(env('AWS_ENDPOINT', ''), '/');
         $this->publicUrl = rtrim(env('AWS_URL', 'https://storage.completeselular.com/Arsip SCM'), '/');
         $this->usePathStyle = filter_var(env('AWS_USE_PATH_STYLE_ENDPOINT', true), FILTER_VALIDATE_BOOLEAN);
         // Opsional: berkas CA untuk verifikasi TLS bila PHP tidak punya CA bundle (mis. Herd di Windows)
@@ -59,16 +59,17 @@ class SeaweedStorageService
 
         // Safe unique file key
         $cleanName = preg_replace('/[^a-zA-Z0-9._-]/', '_', $originalName);
-        $fileKey = trim($folder, '/') . '/' . date('Ymd_His') . '_' . $cleanName;
+        $fileKey = trim($folder, '/') . '/' . date('Ymd_His') . '_' . bin2hex(random_bytes(6)) . '_' . $cleanName;
 
-        // 1. Save local backup copy in public/uploads/mentahan_excel/
-        $localDir = public_path('uploads/mentahan_excel');
+        // Salinan lokal hanya dapat diunduh melalui API impor.
+        $localDir = storage_path('app/private/mentahan_excel');
         if (!file_exists($localDir)) {
-            @mkdir($localDir, 0777, true);
+            @mkdir($localDir, 0750, true);
         }
         $localFilePath = $localDir . '/' . basename($fileKey);
-        @file_put_contents($localFilePath, $content);
-        $localUrl = url('uploads/mentahan_excel/' . basename($fileKey));
+        if (file_put_contents($localFilePath, $content) === false) {
+            throw new \RuntimeException('Cadangan impor gagal disimpan.');
+        }
 
         // 2. Upload to SeaweedFS S3
         $s3Url = null;
@@ -76,7 +77,9 @@ class SeaweedStorageService
         $errorMessage = null;
 
         try {
-            $s3Result = $this->putObject($fileKey, $content, $mimeType);
+            $s3Result = $this->isConfigured()
+                ? $this->putObject($fileKey, $content, $mimeType)
+                : ['success' => false, 'error' => 'S3 belum dikonfigurasi.'];
             if ($s3Result['success']) {
                 $uploadSuccess = true;
                 $s3Url = $s3Result['url'];
@@ -88,18 +91,13 @@ class SeaweedStorageService
             $errorMessage = $e->getMessage();
         }
 
-        // Final accessible URL: S3 URL if success, otherwise local backup URL
-        $finalUrl = ($uploadSuccess && $s3Url) ? $s3Url : $localUrl;
-
         return [
             'success' => true,
             'storage' => $uploadSuccess ? 'seaweedfs' : 'local_backup',
             'file_name' => $originalName,
             'file_key' => $fileKey,
             'file_size' => $formattedSize,
-            'file_url' => $finalUrl,
             's3_url' => $s3Url,
-            'local_url' => $localUrl,
             'warning' => $uploadSuccess ? null : "Disimpan di cadangan lokal: {$errorMessage}",
             'uploaded_at' => date('Y-m-d H:i:s')
         ];

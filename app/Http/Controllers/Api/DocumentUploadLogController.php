@@ -56,8 +56,9 @@ class DocumentUploadLogController extends Controller
     /**
      * POST /api/document-logs/{id}/skip: berkas "perlu dipilih" yang dilewati pengguna (tidak disimpan)
      */
-    public function skip($id)
+    public function skip(Request $request, $id)
     {
+        abort_unless($request->user()->canAny(['upload_invoice', 'upload_faktur']), 403);
         $log = DocumentUploadLog::findOrFail($id);
         if ($log->status === 'review') {
             $log->update(['status' => 'skipped', 'message' => 'Dilewati, tidak disimpan.']);

@@ -1,5 +1,5 @@
 <script setup>
-import { Minus } from 'lucide-vue-next'
+import { PhMinus } from '@phosphor-icons/vue'
 import { cn } from '@/lib/utils'
 
 const props = defineProps({
@@ -9,6 +9,6 @@ const props = defineProps({
 
 <template>
   <div role="separator" :class="cn('flex items-center text-slate-400 px-1', props.class)">
-    <Minus class="w-4 h-4 stroke-[2.5]" />
+    <PhMinus weight="bold" aria-hidden="true" class="w-4 h-4" />
   </div>
 </template>

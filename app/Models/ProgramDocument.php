@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Services\ProgramDocumentStorage;
 use Illuminate\Database\Eloquent\Model;
 
 class ProgramDocument extends Model
@@ -36,20 +35,12 @@ class ProgramDocument extends Model
         return self::urlFor($this->program_id, $this->id, $this->file_path);
     }
 
-    /**
-     * URL untuk membuka berkas. Berkas di S3 dilayani lewat backend (bucket tidak perlu publik),
-     * berkas lokal langsung dari folder public.
-     */
     public static function urlFor(?string $programId, string $documentId, ?string $filePath): ?string
     {
         if (!$filePath) {
             return null;
         }
 
-        if (ProgramDocumentStorage::isInS3($filePath)) {
-            return url('/api/programs/' . rawurlencode((string) $programId) . '/documents/' . rawurlencode($documentId) . '/file');
-        }
-
-        return url($filePath);
+        return url('/api/programs/' . rawurlencode((string) $programId) . '/documents/' . rawurlencode($documentId) . '/file');
     }
 }
