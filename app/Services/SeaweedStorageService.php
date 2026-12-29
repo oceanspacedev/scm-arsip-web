@@ -20,15 +20,32 @@ class SeaweedStorageService
 
     public function __construct()
     {
-        $this->accessKey = env('AWS_ACCESS_KEY_ID', '');
-        $this->secretKey = env('AWS_SECRET_ACCESS_KEY', '');
-        $this->region = env('AWS_DEFAULT_REGION', 'us-east-1');
-        $this->bucket = env('AWS_BUCKET', 'SCM');
-        $this->endpoint = rtrim(env('AWS_ENDPOINT', ''), '/');
-        $this->publicUrl = rtrim(env('AWS_URL', 'https://storage.completeselular.com/Arsip SCM'), '/');
-        $this->usePathStyle = filter_var(env('AWS_USE_PATH_STYLE_ENDPOINT', true), FILTER_VALIDATE_BOOLEAN);
+        $this->accessKey = (string) self::setting('AWS_ACCESS_KEY_ID', 'filesystems.disks.s3.key', '');
+        $this->secretKey = (string) self::setting('AWS_SECRET_ACCESS_KEY', 'filesystems.disks.s3.secret', '');
+        $this->region = (string) self::setting('AWS_DEFAULT_REGION', 'filesystems.disks.s3.region', 'us-east-1');
+        $this->bucket = (string) self::setting('AWS_BUCKET', 'filesystems.disks.s3.bucket', 'SCM');
+        $this->endpoint = rtrim((string) self::setting('AWS_ENDPOINT', 'filesystems.disks.s3.endpoint', ''), '/');
+        $this->publicUrl = rtrim((string) self::setting('AWS_URL', 'filesystems.disks.s3.url', 'https://storage.completeselular.com/Arsip SCM'), '/');
+        $this->usePathStyle = filter_var(self::setting('AWS_USE_PATH_STYLE_ENDPOINT', 'filesystems.disks.s3.use_path_style_endpoint', true), FILTER_VALIDATE_BOOLEAN);
         // Opsional: berkas CA untuk verifikasi TLS bila PHP tidak punya CA bundle (mis. Herd di Windows)
-        $this->caBundle = env('AWS_CA_BUNDLE') ?: null;
+        $caBundle = self::setting('AWS_CA_BUNDLE', 'filesystems.disks.s3.ca_bundle', null);
+        $this->caBundle = $caBundle ?: null;
+    }
+
+    /**
+     * Ambil konfigurasi S3 agar tetap berfungsi baik saat config:cache aktif di production
+     * maupun saat env diubah dinamis saat testing.
+     */
+    private static function setting(string $envKey, string $configKey, mixed $default = ''): mixed
+    {
+        $envValue = env($envKey);
+        if ($envValue !== null) {
+            return $envValue;
+        }
+
+        $configValue = config($configKey);
+
+        return $configValue !== null ? $configValue : $default;
     }
 
     /**
@@ -141,6 +158,11 @@ class SeaweedStorageService
      */
     public function getObject(string $key): ?array
     {
+        if (!$this->isConfigured()) {
+            Log::warning("SeaweedFS getObject dilewati untuk {$key}: AWS_ENDPOINT / AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY belum terisi.");
+            return null;
+        }
+
         try {
             $response = $this->signedRequest('GET', $key, '', null, 10);
 
@@ -150,6 +172,8 @@ class SeaweedStorageService
                     'mime' => $response->header('Content-Type') ?: 'application/octet-stream'
                 ];
             }
+
+            Log::warning("SeaweedFS getObject gagal (HTTP {$response->status()}) untuk {$key}");
         } catch (\Throwable $e) {
             Log::warning('SeaweedFS getObject error: ' . $e->getMessage());
         }

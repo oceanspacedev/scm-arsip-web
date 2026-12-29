@@ -3,15 +3,9 @@
     <header class="flex flex-wrap items-center justify-between gap-4 pb-2">
       <div>
         <h1 class="page-title">Dashboard Program SCM</h1>
-        <p>{{ demo ? 'Simulasi dengan data contoh. Arsip asli tidak berubah.' : 'Ringkasan invoice, pajak, dan kelengkapan dokumen' }}</p>
+        <p>Ringkasan invoice, pajak, dan kelengkapan dokumen</p>
       </div>
       <div class="flex w-full flex-wrap items-center gap-2 @[400px]/dashboard:w-auto">
-        <div role="group" aria-label="Sumber data" class="dashboard-switch grow">
-          <button v-for="source in sources" :key="source.label" type="button"
-            :aria-pressed="demo === source.demo" @click="setDemo(source.demo)">
-            {{ source.label }}
-          </button>
-        </div>
         <KumoSelect v-model="selectedYear" label="Tahun pajak" :options="yearOptions" class="h-9 grow text-ui" />
       </div>
     </header>
@@ -40,44 +34,31 @@
       </section>
     </div>
 
-    <IncompleteAlertSection v-if="!demo && metrics.totalPrograms" />
+    <IncompleteAlertSection v-if="metrics.totalPrograms" />
   </div>
 </template>
 
 <script setup>
 import KumoSelect from '@/components/ui/KumoSelect.vue';
-import { computed, ref, useTemplateRef } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import { useElementVisibility } from '@vueuse/core';
-import { useRoute, useRouter } from 'vue-router';
 import DashboardMetricCards from '../components/dashboard/DashboardMetricCards.vue';
 import MonthlyTaxChart from '../components/dashboard/MonthlyTaxChart.vue';
 import TopSuppliersChart from '../components/dashboard/TopSuppliersChart.vue';
 import IncompleteAlertSection from '../components/dashboard/IncompleteAlertSection.vue';
-import { getProgramYear, summarizeDashboard, useTaxStore } from '../store/taxStore';
-import { examplePrograms, supplierRanking } from '../utils/dashboard';
+import { getProgramYear, useTaxStore } from '../store/taxStore';
+import { supplierRanking } from '../utils/dashboard';
 
 const store = useTaxStore();
-const route = useRoute();
-const router = useRouter();
-const sources = [{ label: 'Data arsip', demo: false }, { label: 'Data contoh', demo: true }];
-const demo = computed(() => route.query.demo === '1');
-function setDemo(value) {
-  router.replace({ query: { ...route.query, demo: value ? '1' : undefined } });
-}
 
 const currentYear = new Date().getFullYear();
-const demoYears = [0, 1, 2].map(n => String(currentYear - n));
-const demoYear = ref(demoYears[0]);
+const defaultYears = [0, 1, 2].map(n => String(currentYear - n));
 const selectedYear = computed({
-  get: () => demo.value ? demoYear.value : store.selectedFiscalYear.value,
-  set: year => {
-    if (demo.value) demoYear.value = year;
-    else store.setFiscalYear(year);
-  },
+  get: () => store.selectedFiscalYear.value,
+  set: year => store.setFiscalYear(year),
 });
 const years = computed(() => {
-  if (demo.value) return demoYears;
-  const options = new Set(demoYears);
+  const options = new Set(defaultYears);
   for (const program of store.programs.value) {
     const year = getProgramYear(program.program_date || program.due_date);
     if (year) options.add(year);
@@ -88,11 +69,8 @@ const yearOptions = computed(() => [
   ...years.value.map(year => ({ value: year, label: 'Tahun pajak ' + year })),
   { value: 'all', label: 'Semua tahun' },
 ]);
-const programs = computed(() => {
-  if (!demo.value) return store.dashboardPrograms.value;
-  return demoYear.value === 'all' ? demoYears.flatMap(examplePrograms) : examplePrograms(demoYear.value);
-});
-const metrics = computed(() => demo.value ? summarizeDashboard(programs.value) : store.summaryMetrics.value);
+const programs = computed(() => store.dashboardPrograms.value);
+const metrics = computed(() => store.summaryMetrics.value);
 const suppliers = computed(() => supplierRanking(programs.value).slice(0, 6));
 const shortList = computed(() => suppliers.value.length > 0 && suppliers.value.length <= 3);
 const progressVisible = useElementVisibility(useTemplateRef('progress'));
