@@ -7,8 +7,12 @@ const props = defineProps({
   detailed: Boolean,
 });
 
-const colors = ['status-red', 'status-amber', 'status-blue', 'status-green'];
 const progress = computed(() => getCompleteness(props.program));
+const color = computed(() => {
+  const { count, total } = progress.value;
+  if (count === total) return 'status-green';
+  return ['status-red', 'status-amber', 'status-blue'][count];
+});
 const description = computed(() => {
   const missing = getMissingDocuments(props.program);
   if (!missing.length) return 'Dokumen Lengkap';
@@ -17,13 +21,13 @@ const description = computed(() => {
 });
 const label = computed(() => {
   const { count, total, status } = progress.value;
-  if (props.detailed) return count === 1 ? 'Kurang 2 Dokumen' : description.value;
+  if (props.detailed) return count > 0 && total - count === 2 ? 'Kurang 2 Dokumen' : description.value;
   return count > 0 && count < total ? `${status} (${count}/${total})` : status;
 });
 </script>
 
 <template>
-  <span class="program-status shrink-0" :class="colors[progress.count]" :title="description">
+  <span class="program-status shrink-0" :class="color" :title="description">
     {{ label }}
   </span>
 </template>

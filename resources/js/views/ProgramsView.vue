@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-7">
+  <div class="space-y-6">
     <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3 min-w-0">
       <div class="min-w-0">
         <h1 class="page-title text-slate-900 dark:text-slate-100">
@@ -16,7 +16,7 @@
         <button
           v-if="canUploadFinanceDocs"
           type="button"
-          class="flex-auto sm:flex-initial data-control inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap hover:bg-neutral-50 dark:hover:bg-slate-800"
+          class="kumo-action kumo-action-lg flex-auto sm:flex-initial"
           @click="isBulkUploadOpen = true"
         >
           <PhUploadSimple aria-hidden="true" class="size-4 shrink-0" /> Unggah invoice & faktur
@@ -24,7 +24,7 @@
 
         <!-- Excel: import & ekspor dalam satu menu (masing-masing sesuai hak akses) -->
         <DropdownMenuRoot v-if="canImportProgram || canExportProgram">
-          <DropdownMenuTrigger class="data-control dropdown-trigger flex-auto gap-1.5 sm:flex-initial">
+          <DropdownMenuTrigger class="kumo-action kumo-action-lg flex-auto sm:flex-initial">
             <PhFileXls aria-hidden="true" class="size-4" /> Excel <PhCaretDown aria-hidden="true" class="size-3.5" />
           </DropdownMenuTrigger>
           <DropdownMenuPortal>

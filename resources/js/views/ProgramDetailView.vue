@@ -5,7 +5,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h1 class="page-title min-w-0 text-neutral-900 dark:text-slate-100">{{ program.program_name }}</h1>
         <button v-if="canEditProgram" type="button" @click="isEditModalOpen = true"
-          class="data-control inline-flex cursor-pointer items-center gap-2 hover:bg-neutral-50 dark:hover:bg-slate-700">
+          class="kumo-action kumo-action-lg">
           <PhNotePencil aria-hidden="true" class="size-4" /> Edit program
         </button>
       </div>
@@ -29,6 +29,12 @@
         <div class="flex min-h-12 flex-wrap items-center justify-between gap-2 px-3 py-2">
           <h3 class="inline-flex items-center gap-2 text-sm font-medium text-neutral-900 dark:text-slate-100">
             <component :is="cat.icon" class="size-4 text-neutral-600 dark:text-slate-300" aria-hidden="true" /> {{ cat.label }}
+            <span
+              v-if="cat.type === 'faktur_pajak' && !requiresTaxInvoice(program)"
+              class="rounded-md bg-neutral-200/80 px-1.5 py-0.5 text-[11px] font-medium text-neutral-600 dark:bg-slate-700 dark:text-slate-300"
+            >
+              Tanpa FP
+            </span>
             <span v-if="getDocs(cat.type).length > 0" class="rounded-md border border-neutral-200 bg-white px-1.5 text-xs font-normal text-neutral-600 tabular-nums dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300">
               {{ getDocs(cat.type).length }}
             </span>
@@ -100,15 +106,21 @@
         >
           <PhCloudArrowUp class="size-5 text-neutral-600 dark:text-slate-300" aria-hidden="true" />
           <span class="text-ui font-medium text-slate-700 dark:text-slate-300">Unggah {{ cat.label }}</span>
-          <span class="text-xs text-slate-400 dark:text-slate-500">PDF, JPG, PNG · maks. 15 MB</span>
+          <span class="text-xs text-slate-400 dark:text-slate-500">
+            {{ cat.type === 'faktur_pajak' && !requiresTaxInvoice(program) ? 'Opsional · tidak wajib untuk kategori ini' : 'PDF, JPG, PNG · maks. 15 MB' }}
+          </span>
         </button>
         <div
           v-else
           class="flex-1 min-h-[96px] rounded-lg border border-dashed border-neutral-200 dark:border-slate-800 flex flex-col items-center justify-center gap-1 px-3 text-center"
         >
-          <span class="text-xs font-medium text-neutral-600 dark:text-slate-400">Belum ada berkas</span>
+          <span class="text-xs font-medium text-neutral-600 dark:text-slate-400">
+            {{ cat.type === 'faktur_pajak' && !requiresTaxInvoice(program) ? 'Tanpa Faktur Pajak' : 'Belum ada berkas' }}
+          </span>
           <span class="text-xs text-slate-400 dark:text-slate-500">
-            {{ cat.type === 'mou' ? 'Diunggah oleh Tim Gudang / SCM' : 'Diunggah oleh Tim Finance / SCM' }}
+            {{ cat.type === 'faktur_pajak' && !requiresTaxInvoice(program)
+              ? 'Kategori ini tidak memerlukan Faktur Pajak'
+              : (cat.type === 'mou' ? 'Diunggah oleh Tim Gudang / SCM' : 'Diunggah oleh Tim Finance / SCM') }}
           </span>
         </div>
       </section>
@@ -172,7 +184,7 @@
       v-model:open="isUploadModalOpen"
       :docType="uploadTargetType"
       :docLabel="uploadTargetLabel"
-      @uploaded="handleDocumentUploaded"
+      :program-id="program.id"
     />
 
     <!-- Document Preview Sheet -->
@@ -242,6 +254,7 @@ import {
   getProgramBrand,
   getProgramPoSjNumber,
   getPphLabel,
+  requiresTaxInvoice,
 } from '../store/taxStore';
 
 const route = useRoute();
@@ -366,16 +379,6 @@ function openUpload(docType, label) {
   uploadTargetType.value = docType;
   uploadTargetLabel.value = label;
   isUploadModalOpen.value = true;
-}
-
-async function handleDocumentUploaded(fileData) {
-  if (Array.isArray(fileData)) {
-    for (const f of fileData) {
-      await store.uploadDocument(program.value.id, f.docType, f);
-    }
-  } else {
-    await store.uploadDocument(program.value.id, fileData.docType, fileData);
-  }
 }
 
 const isAnalyzingDocId = ref(null);

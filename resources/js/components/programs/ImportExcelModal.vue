@@ -5,16 +5,16 @@
   >
     <!-- Backdrop -->
     <div
-      class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
+      class="fixed inset-0 bg-neutral-900/40 backdrop-blur-[2px] dark:bg-black/70"
       @click="closeModal"
     ></div>
 
     <!-- Modal Dialog -->
-    <div class="relative bg-white dark:bg-[#111827] rounded-xl shadow-xl border border-neutral-200 dark:border-slate-800 w-full max-w-4xl overflow-hidden z-10 flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150">
+    <div class="kumo-dialog relative z-10 flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
       <!-- Header -->
-      <div class="px-6 py-4 border-b border-neutral-200 dark:border-slate-800 flex items-center justify-between">
+      <div class="flex items-center justify-between gap-3 border-b border-neutral-200 px-5 py-4 dark:border-slate-700">
         <div>
-          <h3 class="flex items-center gap-2 text-lg font-semibold tracking-tight text-neutral-900 dark:text-slate-100">
+          <h3 class="flex items-center gap-2 text-base font-semibold tracking-tight">
             <PhFileXls aria-hidden="true" class="size-5" />
             Import Data Program & Invoice
           </h3>
@@ -24,17 +24,17 @@
         </div>
         <button
           type="button"
-          class="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+          class="kumo-action kumo-ghost -mr-1 size-8 px-0"
           @click="closeModal"
         >
-          <PhX aria-hidden="true" class="size-5" /><span class="sr-only">Tutup</span>
+          <PhX aria-hidden="true" class="size-4" /><span class="sr-only">Tutup</span>
         </button>
       </div>
 
       <!-- Body -->
-      <div class="p-6 overflow-y-auto space-y-5 flex-1 text-xs">
+      <div class="flex-1 space-y-5 overflow-y-auto overscroll-contain p-5 text-ui">
         <!-- Format Column Reference Note -->
-        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
           <div class="flex-1">
             <p class="font-medium text-neutral-900 dark:text-slate-100">Kolom yang didukung</p>
             <div class="mt-2 flex flex-wrap gap-1.5">
@@ -50,20 +50,20 @@
               PPN (11%) dan Total Invoice dihitung otomatis jika nilainya dikosongkan.
             </p>
           </div>
-          <div class="shrink-0 flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-neutral-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+              class="kumo-action"
               @click="downloadTemplate('xlsx')"
             >
-              <span>Template Excel</span>
+              <PhDownloadSimple class="size-4" aria-hidden="true" /> <span>Template Excel</span>
             </button>
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-neutral-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+              class="kumo-action"
               @click="downloadTemplate('csv')"
             >
-              <span>Template CSV</span>
+              <PhDownloadSimple class="size-4" aria-hidden="true" /> <span>Template CSV</span>
             </button>
           </div>
         </div>
@@ -71,7 +71,7 @@
         <!-- Dropzone -->
         <div
           v-if="parsedRows.length === 0"
-          class="border border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors"
+          class="border border-dashed rounded-lg p-5 sm:p-8 text-center cursor-pointer transition-colors"
           :class="isDragging ? 'border-slate-500 bg-neutral-50 dark:border-slate-400 dark:bg-slate-800/50' : 'border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50/60 dark:hover:bg-slate-800/40'"
           @dragover.prevent="isDragging = true"
           @dragleave.prevent="isDragging = false"
@@ -87,6 +87,7 @@
           />
 
           <div class="flex flex-col items-center justify-center gap-2">
+            <PhCloudArrowUp class="size-8 text-blue-600 dark:text-blue-400" aria-hidden="true" />
             <p class="font-medium text-slate-800 dark:text-slate-200 text-sm">
               Tarik file Excel / CSV ke sini, atau <span class="text-neutral-900 dark:text-white underline underline-offset-2">pilih dari perangkat</span>
             </p>
@@ -98,7 +99,7 @@
 
         <!-- Loading State -->
         <div v-if="isLoading" class="py-8 text-center text-neutral-600 dark:text-slate-400 flex flex-col items-center justify-center gap-2">
-          <div class="w-6 h-6 border-2 border-slate-300 border-t-slate-700 dark:border-slate-600 dark:border-t-slate-200 rounded-full animate-spin"></div>
+          <PhCircleNotch class="size-5 animate-spin" aria-hidden="true" />
           <p class="font-medium text-xs">Membaca dan memvalidasi file data...</p>
         </div>
 
@@ -142,7 +143,7 @@
             </div>
             <button
               type="button"
-              class="px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+              class="kumo-action"
               @click="resetFile"
             >
               Ganti File
@@ -238,14 +239,14 @@
       </div>
 
       <!-- Footer -->
-      <div class="px-6 py-3.5 border-t border-neutral-200 dark:border-slate-800 flex flex-wrap gap-3 items-center justify-between">
+      <div class="kumo-dialog-actions justify-between">
         <span class="text-neutral-600 dark:text-slate-400 text-xs">
           {{ parsedRows.length > 0 ? `${parsedRows.length} data siap dimasukkan` : 'Pilih file terlebih dahulu' }}
         </span>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
-            class="px-4 py-2 rounded-lg bg-white dark:bg-slate-800 border border-neutral-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+            class="kumo-action kumo-action-lg"
             @click="closeModal"
           >
             Batal
@@ -253,7 +254,7 @@
           <button
             type="button"
             :disabled="parsedRows.length === 0 || isLoading || isImporting || duplicateRows.length > 0"
-            class="btn-save whitespace-normal"
+            class="btn-save max-w-full whitespace-normal"
             @click="executeImport"
           >
             <span>{{ isImporting ? 'Menyimpan Data...' : `Konfirmasi & Import ${parsedRows.length > 0 ? `${parsedRows.length} Data` : ''}` }}</span>
@@ -266,7 +267,7 @@
 
 <script setup>
 import KumoNotice from '@/components/ui/KumoNotice.vue';
-import { PhFileXls, PhX } from '@phosphor-icons/vue';
+import { PhCircleNotch, PhCloudArrowUp, PhDownloadSimple, PhFileXls, PhX } from '@phosphor-icons/vue';
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import PaymentStatusBadge from './PaymentStatusBadge.vue';

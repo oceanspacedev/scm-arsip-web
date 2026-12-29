@@ -14,7 +14,7 @@
       <div class="flex items-center gap-2">
         <button
           type="button"
-          class="data-control inline-flex shrink-0 cursor-pointer items-center gap-2 hover:bg-neutral-50 dark:hover:bg-slate-800"
+          class="kumo-action kumo-action-lg"
           @click="openResetModal"
           title="Reset semua data master ke pengaturan default sistem"
         >
@@ -31,7 +31,7 @@
           :key="tab.id"
           type="button"
           @click="changeTab(tab.id)"
-          class="inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium border-b-2 transition-colors cursor-pointer whitespace-nowrap"
+          class="inline-flex items-center gap-1.5 px-3 py-2.5 text-ui font-medium border-b-2 transition-colors cursor-pointer whitespace-nowrap"
           :class="activeTab === tab.id
             ? 'border-blue-600 dark:border-blue-400 text-blue-700 dark:text-blue-300'
             : 'border-transparent text-neutral-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'"
@@ -71,12 +71,12 @@
         <div class="flex flex-col items-center gap-2 w-full sm:w-auto sm:flex-row">
           <!-- Search Input -->
           <div class="relative w-full sm:w-64">
-            <PhMagnifyingGlass class="pointer-events-none absolute top-3 left-3 size-4 text-neutral-500 dark:text-slate-400" aria-hidden="true" />
+            <PhMagnifyingGlass class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-500 dark:text-slate-400" aria-hidden="true" />
             <input
               v-model="searchQuery"
               type="text"
               :placeholder="`Cari ${currentTabLabel.toLowerCase()}...`"
-              class="data-control w-full pl-9 pr-16 placeholder:text-neutral-500 dark:placeholder:text-slate-400"
+              class="data-control toolbar-control w-full pl-9 pr-16 placeholder:text-neutral-500 dark:placeholder:text-slate-400"
             />
             <button
               v-if="searchQuery"
@@ -104,15 +104,15 @@
         <li
           v-for="item in filteredList"
           :key="item"
-          class="group flex items-center justify-between gap-2 min-h-11 pl-3 pr-1 rounded-lg border border-neutral-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+          class="group flex items-center justify-between gap-2 min-h-11 py-1 pl-3 pr-1 rounded-lg border border-neutral-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
         >
           <span class="flex items-center gap-2 min-w-0">
-            <span class="truncate text-slate-800 dark:text-slate-200" :title="item">{{ item }}</span>
+            <span class="wrap-anywhere text-slate-800 dark:text-slate-200" :title="item">{{ item }}</span>
           </span>
           <span class="flex items-center shrink-0 text-xs text-slate-600 dark:text-slate-300">
             <button
               type="button"
-              class="p-1.5 rounded-md hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
+              class="kumo-action kumo-ghost size-8 px-0"
               title="Edit"
               @click="openEditModal(activeTab, item)"
             >
@@ -120,7 +120,7 @@
             </button>
             <button
               type="button"
-              class="p-1.5 rounded-md hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 transition-colors cursor-pointer"
+              class="kumo-action kumo-ghost kumo-delete size-8 px-0"
               title="Hapus"
               @click="promptDelete(activeTab, item)"
             >
@@ -138,15 +138,15 @@
           class="group flex items-center justify-between gap-2 py-2 pl-3 pr-1 rounded-lg border border-neutral-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
         >
           <div class="min-w-0">
-            <p class="font-medium text-neutral-900 dark:text-slate-100 truncate">{{ w.code }}</p>
-            <p class="text-xs text-neutral-600 dark:text-slate-400 truncate" :title="w.location ? `${w.name} · ${w.location}` : w.name">
+            <p class="font-medium text-neutral-900 dark:text-slate-100 wrap-anywhere">{{ w.code }}</p>
+            <p class="text-xs text-neutral-600 dark:text-slate-400 wrap-anywhere" :title="w.location ? `${w.name} · ${w.location}` : w.name">
               {{ w.name }}<template v-if="w.location"> · {{ w.location }}</template>
             </p>
           </div>
           <span class="flex items-center shrink-0 text-xs text-slate-600 dark:text-slate-300">
             <button
               type="button"
-              class="p-1.5 rounded-md hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
+              class="kumo-action kumo-ghost size-8 px-0"
               title="Edit"
               @click="openEditModal('warehouses', w)"
             >
@@ -154,7 +154,7 @@
             </button>
             <button
               type="button"
-              class="p-1.5 rounded-md hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 transition-colors cursor-pointer"
+              class="kumo-action kumo-ghost kumo-delete size-8 px-0"
               title="Hapus"
               @click="promptDelete('warehouses', w)"
             >
@@ -172,15 +172,15 @@
           class="group flex items-center justify-between gap-2 py-2 pl-3 pr-1 rounded-lg border border-neutral-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
         >
           <div class="min-w-0">
-            <p class="font-medium text-neutral-900 dark:text-slate-100 truncate" :title="s.name">{{ s.name }}</p>
-            <p class="text-xs text-neutral-600 dark:text-slate-400 truncate tabular-nums">
+            <p class="font-medium text-neutral-900 dark:text-slate-100 wrap-anywhere" :title="s.name">{{ s.name }}</p>
+            <p class="text-xs text-neutral-600 dark:text-slate-400 wrap-anywhere tabular-nums">
               {{ s.npwp || 'NPWP belum diisi' }}<template v-if="s.phone"> · {{ s.phone }}</template>
             </p>
           </div>
           <span class="flex items-center shrink-0 text-xs text-slate-600 dark:text-slate-300">
             <button
               type="button"
-              class="p-1.5 rounded-md hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
+              class="kumo-action kumo-ghost size-8 px-0"
               title="Edit"
               @click="openEditModal('suppliers', s)"
             >
@@ -188,7 +188,7 @@
             </button>
             <button
               type="button"
-              class="p-1.5 rounded-md hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 transition-colors cursor-pointer"
+              class="kumo-action kumo-ghost kumo-delete size-8 px-0"
               title="Hapus"
               @click="promptDelete('suppliers', s)"
             >
@@ -205,7 +205,7 @@
           :key="cat"
           class="flex items-center justify-between gap-2 min-h-11 pl-3 pr-1 rounded-lg border border-neutral-200 dark:border-slate-800"
         >
-          <span class="truncate text-slate-800 dark:text-slate-200" :title="cat">{{ cat }}</span>
+          <span class="wrap-anywhere text-slate-800 dark:text-slate-200" :title="cat">{{ cat }}</span>
           <div
             class="inline-flex shrink-0 rounded-md border border-neutral-200 dark:border-slate-700 p-0.5"
             :class="{ 'opacity-50': togglingCategory === cat }"
@@ -242,7 +242,7 @@
             v-if="searchQuery"
             type="button"
             @click="searchQuery = ''"
-            class="px-3.5 py-1.5 rounded-lg border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium text-xs transition-colors cursor-pointer"
+            class="kumo-action kumo-action-lg"
           >
             Bersihkan Pencarian
           </button>
@@ -261,29 +261,29 @@
     <Teleport to="body">
       <div
         v-if="isAddModalOpen"
-        class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-neutral-900/40 dark:bg-black/70 backdrop-blur-[2px]"
         @click.self="isAddModalOpen = false"
       >
-        <div class="w-full max-w-md bg-white dark:bg-[#111827] rounded-xl shadow-xl border border-neutral-200 dark:border-slate-800 overflow-hidden flex flex-col">
+        <div class="kumo-dialog flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden">
           <!-- Modal Header -->
-          <div class="px-5 py-3.5 border-b border-neutral-200 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-[#111827]">
-            <h3 class="text-sm font-semibold text-neutral-900 dark:text-slate-100">
+          <div class="flex shrink-0 items-center justify-between gap-3 border-b border-neutral-200 px-5 py-3.5 dark:border-slate-700">
+            <h3 class="text-base font-semibold tracking-tight">
               Tambah {{ currentTabLabel }} Baru
             </h3>
             <button
               type="button"
-              class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              class="kumo-action kumo-ghost -mr-1 size-8 px-0"
               @click="isAddModalOpen = false"
             >
-              Tutup
+              <PhX class="size-4" aria-hidden="true" /><span class="sr-only">Tutup</span>
             </button>
           </div>
 
           <!-- Form Body -->
-          <form @submit.prevent="submitAdd" class="p-5 space-y-3.5 text-sm">
+          <form @submit.prevent="submitAdd" class="min-h-0 space-y-3.5 overflow-y-auto overscroll-contain px-5 pt-5 text-sm">
             <!-- Form: Kategori -->
             <div v-if="activeTab === 'categories'" class="space-y-1">
-              <label class="block font-medium text-slate-700 dark:text-slate-300">
+              <label class="block">
                 Nama Kategori Program <span class="text-red-500">*</span>
               </label>
               <input
@@ -292,13 +292,13 @@
                 placeholder="Contoh: Digital Promo"
                 required
                 autofocus
-                class="w-full h-8.5 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-blue-500 focus:ring-1 focus:ring-slate-400 focus:outline-hidden"
+                class="data-control h-9 w-full"
               />
             </div>
 
             <!-- Form: Brand -->
             <div v-if="activeTab === 'brands'" class="space-y-1">
-              <label class="block font-medium text-slate-700 dark:text-slate-300">
+              <label class="block">
                 Nama Brand <span class="text-red-500">*</span>
               </label>
               <input
@@ -307,13 +307,13 @@
                 placeholder="Contoh: SCM"
                 required
                 autofocus
-                class="w-full h-8.5 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-blue-500 focus:ring-1 focus:ring-slate-400 focus:outline-hidden"
+                class="data-control h-9 w-full"
               />
             </div>
 
             <!-- Form: Company Name -->
             <div v-if="activeTab === 'companies'" class="space-y-1">
-              <label class="block font-medium text-slate-700 dark:text-slate-300">
+              <label class="block">
                 Nama Perusahaan (Company Name) <span class="text-red-500">*</span>
               </label>
               <input
@@ -322,13 +322,13 @@
                 placeholder="Contoh: PT SCM Nusantara"
                 required
                 autofocus
-                class="w-full h-8.5 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-blue-500 focus:ring-1 focus:ring-slate-400 focus:outline-hidden"
+                class="data-control h-9 w-full"
               />
             </div>
 
             <!-- Form: Payment Status -->
             <div v-if="activeTab === 'payment_statuses'" class="space-y-1">
-              <label class="block font-medium text-slate-700 dark:text-slate-300">
+              <label class="block">
                 Nama Status Payment <span class="text-red-500">*</span>
               </label>
               <input
@@ -337,14 +337,14 @@
                 placeholder="Contoh: Waiting Payment, Tempo 30 Hari, Paid (Lunas)"
                 required
                 autofocus
-                class="w-full h-8.5 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-blue-500 focus:ring-1 focus:ring-slate-400 focus:outline-hidden"
+                class="data-control h-9 w-full"
               />
             </div>
 
             <!-- Form: Warehouse -->
             <div v-if="activeTab === 'warehouses'" class="space-y-3">
               <div class="space-y-1">
-                <label class="block font-medium text-slate-700 dark:text-slate-300">
+                <label class="block">
                   Kode Gudang <span class="text-red-500">*</span>
                 </label>
                 <input
@@ -353,12 +353,12 @@
                   placeholder="Contoh: GDG-JKT-03"
                   required
                   autofocus
-                  class="w-full h-8.5 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-blue-500 focus:ring-1 focus:ring-slate-400 focus:outline-hidden uppercase"
+                  class="data-control h-9 w-full uppercase"
                 />
               </div>
 
               <div class="space-y-1">
-                <label class="block font-medium text-slate-700 dark:text-slate-300">
+                <label class="block">
                   Nama Gudang <span class="text-red-500">*</span>
                 </label>
                 <input
@@ -366,19 +366,19 @@
                   type="text"
                   placeholder="Contoh: Gudang Daan Mogot"
                   required
-                  class="w-full h-8.5 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-blue-500 focus:ring-1 focus:ring-slate-400 focus:outline-hidden"
+                  class="data-control h-9 w-full"
                 />
               </div>
 
               <div class="space-y-1">
-                <label class="block font-medium text-slate-700 dark:text-slate-300">
+                <label class="block">
                   Lokasi / Kota
                 </label>
                 <input
                   v-model="addForm.location"
                   type="text"
                   placeholder="Contoh: Jakarta Barat"
-                  class="w-full h-8.5 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-blue-500 focus:ring-1 focus:ring-slate-400 focus:outline-hidden"
+                  class="data-control h-9 w-full"
                 />
               </div>
             </div>
@@ -386,7 +386,7 @@
             <!-- Form: Supplier -->
             <div v-if="activeTab === 'suppliers'" class="space-y-3">
               <div class="space-y-1">
-                <label class="block font-medium text-slate-700 dark:text-slate-300">
+                <label class="block">
                   Nama Supplier <span class="text-red-500">*</span>
                 </label>
                 <input
@@ -395,40 +395,40 @@
                   placeholder="Contoh: PT Unilever Indonesia Tbk"
                   required
                   autofocus
-                  class="w-full h-8.5 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-blue-500 focus:ring-1 focus:ring-slate-400 focus:outline-hidden"
+                  class="data-control h-9 w-full"
                 />
               </div>
 
               <div class="space-y-1">
-                <label class="block font-medium text-slate-700 dark:text-slate-300">
+                <label class="block">
                   NPWP Supplier
                 </label>
                 <input
                   v-model="addForm.npwp"
                   type="text"
                   placeholder="01.234.567.8-901.000"
-                  class="w-full h-8.5 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-blue-500 focus:ring-1 focus:ring-slate-400 focus:outline-hidden"
+                  class="data-control h-9 w-full"
                 />
               </div>
 
               <div class="space-y-1">
-                <label class="block font-medium text-slate-700 dark:text-slate-300">
+                <label class="block">
                   Nomor Telepon / Kontak
                 </label>
                 <input
                   v-model="addForm.phone"
                   type="text"
                   placeholder="Contoh: 021-52995299"
-                  class="w-full h-8.5 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-blue-500 focus:ring-1 focus:ring-slate-400 focus:outline-hidden"
+                  class="data-control h-9 w-full"
                 />
               </div>
             </div>
 
             <!-- Footer Buttons -->
-            <div class="pt-3 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
+            <div class="kumo-dialog-actions -mx-5">
               <button
                 type="button"
-                class="px-3.5 py-2 rounded-lg border border-neutral-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                class="kumo-action kumo-action-lg"
                 @click="isAddModalOpen = false"
               >
                 Batal
@@ -449,29 +449,29 @@
     <Teleport to="body">
       <div
         v-if="isEditModalOpen"
-        class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-xs"
+        class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-neutral-900/40 dark:bg-black/70 backdrop-blur-[2px]"
         @click.self="isEditModalOpen = false"
       >
-        <div class="w-full max-w-md bg-white dark:bg-[#111827] rounded-xl shadow-xl border border-neutral-200 dark:border-slate-800 overflow-hidden flex flex-col">
+        <div class="kumo-dialog flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden">
           <!-- Modal Header -->
-          <div class="px-5 py-3.5 border-b border-neutral-200 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-[#111827]">
-            <h3 class="text-sm font-semibold text-neutral-900 dark:text-slate-100">
+          <div class="flex shrink-0 items-center justify-between gap-3 border-b border-neutral-200 px-5 py-3.5 dark:border-slate-700">
+            <h3 class="text-base font-semibold tracking-tight">
               Edit {{ currentTabLabel }}
             </h3>
             <button
               type="button"
-              class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              class="kumo-action kumo-ghost -mr-1 size-8 px-0"
               @click="isEditModalOpen = false"
             >
-              Tutup
+              <PhX class="size-4" aria-hidden="true" /><span class="sr-only">Tutup</span>
             </button>
           </div>
 
           <!-- Form Body -->
-          <form @submit.prevent="submitEdit" class="p-5 space-y-3.5 text-sm">
+          <form @submit.prevent="submitEdit" class="min-h-0 space-y-3.5 overflow-y-auto overscroll-contain px-5 pt-5 text-sm">
             <!-- Edit: Single String (Category, Brand, Company, Payment Status) -->
             <div v-if="isGridTab" class="space-y-1">
-              <label class="block font-medium text-slate-700 dark:text-slate-300">
+              <label class="block">
                 Nama {{ currentTabLabel }} <span class="text-red-500">*</span>
               </label>
               <input
@@ -479,14 +479,14 @@
                 type="text"
                 required
                 autofocus
-                class="w-full h-8.5 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-blue-500 focus:ring-1 focus:ring-slate-400 focus:outline-hidden"
+                class="data-control h-9 w-full"
               />
             </div>
 
             <!-- Edit: Warehouse -->
             <div v-if="activeTab === 'warehouses'" class="space-y-3">
               <div class="space-y-1">
-                <label class="block font-medium text-slate-700 dark:text-slate-300">
+                <label class="block">
                   Kode Gudang <span class="text-red-500">*</span>
                 </label>
                 <input
@@ -494,30 +494,30 @@
                   type="text"
                   required
                   autofocus
-                  class="w-full h-8.5 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-blue-500 focus:ring-1 focus:ring-slate-400 focus:outline-hidden uppercase"
+                  class="data-control h-9 w-full uppercase"
                 />
               </div>
 
               <div class="space-y-1">
-                <label class="block font-medium text-slate-700 dark:text-slate-300">
+                <label class="block">
                   Nama Gudang <span class="text-red-500">*</span>
                 </label>
                 <input
                   v-model="editForm.name"
                   type="text"
                   required
-                  class="w-full h-8.5 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-blue-500 focus:ring-1 focus:ring-slate-400 focus:outline-hidden"
+                  class="data-control h-9 w-full"
                 />
               </div>
 
               <div class="space-y-1">
-                <label class="block font-medium text-slate-700 dark:text-slate-300">
+                <label class="block">
                   Lokasi / Kota
                 </label>
                 <input
                   v-model="editForm.location"
                   type="text"
-                  class="w-full h-8.5 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-blue-500 focus:ring-1 focus:ring-slate-400 focus:outline-hidden"
+                  class="data-control h-9 w-full"
                 />
               </div>
             </div>
@@ -525,7 +525,7 @@
             <!-- Edit: Supplier -->
             <div v-if="activeTab === 'suppliers'" class="space-y-3">
               <div class="space-y-1">
-                <label class="block font-medium text-slate-700 dark:text-slate-300">
+                <label class="block">
                   Nama Supplier <span class="text-red-500">*</span>
                 </label>
                 <input
@@ -533,40 +533,40 @@
                   type="text"
                   required
                   autofocus
-                  class="w-full h-8.5 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-blue-500 focus:ring-1 focus:ring-slate-400 focus:outline-hidden"
+                  class="data-control h-9 w-full"
                 />
               </div>
 
               <div class="space-y-1">
-                <label class="block font-medium text-slate-700 dark:text-slate-300">
+                <label class="block">
                   NPWP Supplier
                 </label>
                 <input
                   v-model="editForm.npwp"
                   type="text"
                   placeholder="01.234.567.8-901.000"
-                  class="w-full h-8.5 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-blue-500 focus:ring-1 focus:ring-slate-400 focus:outline-hidden"
+                  class="data-control h-9 w-full"
                 />
               </div>
 
               <div class="space-y-1">
-                <label class="block font-medium text-slate-700 dark:text-slate-300">
+                <label class="block">
                   Nomor Telepon / Kontak
                 </label>
                 <input
                   v-model="editForm.phone"
                   type="text"
                   placeholder="Contoh: 021-52995299"
-                  class="w-full h-8.5 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-neutral-900 dark:text-slate-100 focus:border-blue-500 focus:ring-1 focus:ring-slate-400 focus:outline-hidden"
+                  class="data-control h-9 w-full"
                 />
               </div>
             </div>
 
             <!-- Footer Buttons -->
-            <div class="pt-3 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
+            <div class="kumo-dialog-actions -mx-5">
               <button
                 type="button"
-                class="px-3.5 py-2 rounded-lg border border-neutral-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                class="kumo-action kumo-action-lg"
                 @click="isEditModalOpen = false"
               >
                 Batal
@@ -599,7 +599,7 @@
 
 <script setup>
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
-import { PhMagnifyingGlass, PhPlus, PhArrowCounterClockwise, PhNotePencil, PhTrash } from '@phosphor-icons/vue';
+import { PhX, PhMagnifyingGlass, PhPlus, PhArrowCounterClockwise, PhNotePencil, PhTrash } from '@phosphor-icons/vue';
 import { ref, computed, reactive, onMounted } from 'vue';
 
 import { useTaxStore, isNonPpnCategory } from '../store/taxStore';

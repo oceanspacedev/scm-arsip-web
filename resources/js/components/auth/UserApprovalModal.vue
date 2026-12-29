@@ -5,14 +5,14 @@
   >
     <!-- Backdrop -->
     <div
-      class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"
+      class="fixed inset-0 bg-neutral-900/40 dark:bg-black/70 backdrop-blur-[2px] transition-opacity"
       @click="store.closeApprovalModal()"
     ></div>
 
     <!-- Modal Dialog -->
-    <div class="relative bg-white dark:bg-[#111827] rounded-xl shadow-2xl border border-neutral-200/90 dark:border-slate-800 w-full max-w-2xl overflow-hidden z-10 flex flex-col max-h-[85vh] animate-in fade-in zoom-in-98 duration-150 font-sans text-slate-800 dark:text-slate-200">
+    <div class="kumo-dialog relative z-10 flex max-h-[85dvh] w-full max-w-2xl flex-col overflow-hidden animate-in fade-in zoom-in-98 duration-150">
       <!-- Header -->
-      <div class="px-6 py-4 border-b border-neutral-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 flex items-center justify-between">
+      <div class="flex items-center justify-between gap-3 border-b border-neutral-200 px-5 py-4 dark:border-slate-700">
         <div>
           <h3 class="text-base font-semibold text-neutral-900 dark:text-white leading-tight">
             Persetujuan Akun Pengguna (ACC Admin)
@@ -23,15 +23,15 @@
         </div>
         <button
           type="button"
-          class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
+          class="kumo-action kumo-ghost -mr-1 size-8 px-0"
           @click="store.closeApprovalModal()"
         >
-          <PhX class="size-5" aria-hidden="true" /><span class="sr-only">Tutup</span>
+          <PhX class="size-4" aria-hidden="true" /><span class="sr-only">Tutup</span>
         </button>
       </div>
 
       <!-- Navigation Tabs -->
-      <div class="px-6 pt-3 border-b border-neutral-200 dark:border-slate-800 bg-neutral-50/50 dark:bg-slate-900/30 flex gap-6 text-xs font-semibold">
+      <div class="px-6 pt-3 border-b border-neutral-200 dark:border-slate-800 bg-neutral-50/50 dark:bg-slate-900/30 flex gap-6 text-ui font-medium">
         <button
           type="button"
           class="pb-2.5 border-b-2 transition-colors flex items-center gap-2 cursor-pointer"
@@ -94,11 +94,11 @@
               </div>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+            <div class="flex flex-wrap items-center gap-2 self-end sm:self-center">
               <button
                 type="button"
                 :disabled="processingId === user.id"
-                class="px-2.5 py-1.5 rounded-md text-rose-600 dark:text-rose-400 hover:text-white hover:bg-rose-600 border border-rose-200 dark:border-rose-900/60 hover:border-rose-600 font-medium text-xs transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                class="kumo-action kumo-delete"
                 @click="handleDelete(user)"
                 title="Hapus Pengajuan Akun"
               >
@@ -108,7 +108,7 @@
               <button
                 type="button"
                 :disabled="processingId === user.id"
-                class="px-3 py-1.5 rounded-md text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border border-neutral-200 dark:border-slate-700 hover:border-rose-200 dark:hover:border-rose-900/50 font-medium text-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                class="kumo-action"
                 @click="rejectUser(user.id)"
               >
                 Tolak
@@ -117,10 +117,10 @@
               <button
                 type="button"
                 :disabled="processingId === user.id"
-                class="px-3.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-75 disabled:cursor-wait bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-neutral-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium"
+                class="kumo-action"
                 @click="approveUser(user.id)"
               >
-                <span v-if="processingId === user.id" class="w-3.5 h-3.5 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin"></span>
+                <PhCircleNotch v-if="processingId === user.id" class="size-4 animate-spin" aria-hidden="true" />
                 <span>{{ processingId === user.id ? 'Memproses...' : 'Setujui (ACC)' }}</span>
               </button>
             </div>
@@ -154,6 +154,7 @@
                     class="status-badge"
                     :class="user.status === 'approved' ? 'status-green' : user.status === 'pending' ? 'status-amber' : 'status-red'"
                   >
+                    <PhCheck v-if="user.status === 'approved'" class="status-check" aria-hidden="true" />
                     {{ user.status === 'approved' ? 'Disetujui' : user.status === 'pending' ? 'Menunggu' : 'Ditolak' }}
                   </span>
                 </td>
@@ -163,18 +164,18 @@
                       v-if="user.status !== 'approved'"
                       type="button"
                       :disabled="processingId === user.id"
-                      class="px-2.5 py-1 rounded transition-colors cursor-pointer disabled:opacity-60 flex items-center gap-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-neutral-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
+                      class="kumo-action kumo-action-sm"
                       @click="approveUser(user.id)"
                       title="Setujui Akun"
                     >
-                      <span v-if="processingId === user.id" class="w-2.5 h-2.5 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin"></span>
+                      <PhCircleNotch v-if="processingId === user.id" class="size-4 animate-spin" aria-hidden="true" />
                       <span>{{ processingId === user.id ? '...' : 'ACC' }}</span>
                     </button>
                     <button
                       v-if="user.status !== 'rejected'"
                       type="button"
                       :disabled="processingId === user.id"
-                      class="px-2 py-1 rounded text-neutral-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border border-neutral-200 dark:border-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+                      class="kumo-action kumo-action-sm"
                       @click="rejectUser(user.id)"
                       title="Tolak Akun"
                     >
@@ -183,7 +184,7 @@
                     <button
                       type="button"
                       :disabled="processingId === user.id"
-                      class="px-2 py-1 rounded text-rose-600 dark:text-rose-400 hover:text-white hover:bg-rose-600 border border-rose-200 dark:border-rose-900/60 hover:border-rose-600 transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                      class="kumo-action kumo-action-sm kumo-delete"
                       @click="handleDelete(user)"
                       title="Hapus Akun Pengguna"
                     >
@@ -199,13 +200,13 @@
       </div>
 
       <!-- Footer -->
-      <div class="px-6 py-3 border-t border-neutral-200 dark:border-slate-800 bg-neutral-50/70 dark:bg-slate-900/70 flex items-center justify-between">
+      <div class="kumo-dialog-actions justify-between">
         <span class="text-neutral-600 dark:text-slate-400 text-xs font-medium">
           {{ pendingUsers.length }} akun menunggu persetujuan
         </span>
         <button
           type="button"
-          class="px-3.5 py-1.5 rounded-md bg-white dark:bg-slate-800 border border-neutral-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+          class="kumo-action kumo-action-lg"
           @click="store.closeApprovalModal()"
         >
           Tutup
@@ -228,7 +229,7 @@
 
 <script setup>
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
-import { PhX } from '@phosphor-icons/vue';
+import { PhX, PhCheck, PhCircleNotch } from '@phosphor-icons/vue';
 import { ref, computed } from 'vue';
 
 import { useTaxStore } from '../../store/taxStore';

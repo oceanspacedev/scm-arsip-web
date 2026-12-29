@@ -17,7 +17,7 @@ const routes = [
         path: '/login',
         name: 'login',
         component: LoginView,
-        meta: { title: 'Masuk - SCM TaxVault', public: true }
+        meta: { title: 'Masuk - Arsip Dokumen Pajak', public: true }
     },
     {
         path: '/register',
@@ -35,49 +35,49 @@ const routes = [
                 path: 'dashboard',
                 name: 'dashboard',
                 component: DashboardView,
-                meta: { title: 'Overview - SCM TaxVault' }
+                meta: { title: 'Dashboard - Arsip Dokumen Pajak' }
             },
             {
                 path: 'programs',
                 name: 'programs',
                 component: ProgramsView,
-                meta: { title: 'Arsip Program - SCM TaxVault' }
+                meta: { title: 'Arsip Program - Arsip Dokumen Pajak' }
             },
             {
                 path: 'programs/:id',
                 name: 'program-detail',
                 component: ProgramDetailView,
-                meta: { title: 'Detail Program - SCM TaxVault' }
+                meta: { title: 'Detail Program - Arsip Dokumen Pajak' }
             },
             {
                 path: 'history',
                 name: 'history',
                 component: HistoryView,
-                meta: { title: 'History - SCM TaxVault' }
+                meta: { title: 'History - Arsip Dokumen Pajak' }
             },
             {
                 path: 'users',
                 name: 'users',
                 component: UsersView,
-                meta: { title: 'Manajemen User - SCM TaxVault' }
+                meta: { title: 'Manajemen User - Arsip Dokumen Pajak' }
             },
             {
                 path: 'permissions',
                 name: 'permissions',
                 component: RolePermissionsView,
-                meta: { title: 'Hak Akses & Role - SCM TaxVault' }
+                meta: { title: 'Hak Akses & Role - Arsip Dokumen Pajak' }
             },
             {
                 path: 'master-data',
                 name: 'master-data',
                 component: MasterDataView,
-                meta: { title: 'Data Master - SCM TaxVault' }
+                meta: { title: 'Data Master - Arsip Dokumen Pajak' }
             },
             {
                 path: 'settings',
                 name: 'settings',
                 component: SettingsView,
-                meta: { title: 'Pengaturan - SCM TaxVault' }
+                meta: { title: 'Pengaturan - Arsip Dokumen Pajak' }
             },
         ]
     },

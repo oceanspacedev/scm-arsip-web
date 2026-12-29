@@ -176,8 +176,24 @@ button, a, input, select, textarea {
         @apply flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-neutral-200 bg-neutral-50 px-5 py-3 dark:border-slate-700 dark:bg-slate-800/60;
     }
 
+    .kumo-action, .btn-add, .btn-save {
+        @apply inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border text-ui font-medium whitespace-nowrap shadow-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
     .kumo-action {
-        @apply inline-flex min-h-8 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-ui font-medium whitespace-nowrap text-neutral-800 shadow-xs transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700;
+        @apply min-h-8 border-neutral-200 bg-white px-2.5 py-1 text-neutral-800 hover:bg-neutral-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700;
+    }
+
+    .kumo-action-sm {
+        @apply min-h-7 gap-1 rounded-md px-2 py-0.5 text-xs;
+    }
+
+    .kumo-action-lg, .btn-add, .btn-save {
+        @apply min-h-9 px-3 py-1.5;
+    }
+
+    .kumo-action[data-state="open"] {
+        @apply border-neutral-300 bg-neutral-100 dark:border-slate-500 dark:bg-slate-700;
     }
 
     .kumo-action.kumo-danger {
@@ -188,13 +204,19 @@ button, a, input, select, textarea {
         @apply border-transparent bg-transparent text-neutral-600 shadow-none hover:bg-neutral-100 hover:text-neutral-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white;
     }
 
-    .kumo-action.kumo-ghost.kumo-delete {
+    .kumo-action.kumo-delete {
         @apply hover:bg-rose-50 hover:text-rose-700 dark:hover:bg-rose-950/50 dark:hover:text-rose-300;
     }
 
     .btn-add,
     .btn-save {
-        @apply inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#1269ed] bg-linear-to-b from-[#428aff] to-[#0867ef] px-3.5 py-2 text-sm font-medium whitespace-nowrap text-white shadow-xs inset-shadow-[0_1px_0_#ffffff45] transition hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-60;
+        @apply border-[#1269ed] bg-linear-to-b from-[#428aff] to-[#0867ef] text-white inset-shadow-[0_1px_0_#ffffff45] transition hover:brightness-95;
+    }
+
+    @media (pointer: coarse) {
+        .kumo-action-lg, .btn-add, .btn-save {
+            min-height: 2.5rem;
+        }
     }
 
     .page-title {
@@ -220,23 +242,51 @@ button, a, input, select, textarea {
         @apply text-ui font-medium leading-normal text-neutral-700;
     }
 
-    .status-badge,
     .program-status {
+        @apply inline-flex min-h-6 max-w-full items-center justify-center rounded-full px-2.5 py-1 align-middle text-xs leading-4 font-medium whitespace-normal wrap-anywhere;
+    }
+
+    .program-status.status-green {
+        @apply bg-emerald-50 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300;
+    }
+    .program-status.status-amber {
+        @apply bg-amber-50 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300;
+    }
+    .program-status.status-red {
+        @apply bg-red-50 text-red-700 dark:bg-red-400/15 dark:text-red-300;
+    }
+    .program-status.status-blue {
+        @apply bg-blue-50 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300;
+    }
+    .program-status.status-violet {
+        @apply bg-violet-50 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300;
+    }
+    .program-status.status-neutral {
+        @apply bg-neutral-100 text-neutral-700 dark:bg-slate-700 dark:text-slate-200;
+    }
+    button.program-status {
+        @apply text-center hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:hover:brightness-125;
+    }
+    button.program-status[data-state="open"] {
+        @apply ring-2 ring-current/25;
+    }
+
+    .status-badge {
         @apply inline-flex min-h-6 items-center gap-1.5 whitespace-nowrap text-xs font-normal text-neutral-900 dark:text-slate-100;
     }
 
-    .status-badge::before,
-    .program-status::before {
+    .status-badge::before {
         content: "";
         @apply size-1.5 shrink-0 rounded-full;
         background: var(--status-color, var(--color-slate-500));
     }
 
     .status-green::before {
-        @apply h-2.5 w-1.5 rounded-none bg-transparent;
-        border: solid #16a34a;
-        border-width: 0 1.5px 1.5px 0;
-        transform: translateY(-1px) rotate(45deg);
+        content: none;
+    }
+
+    .status-green > .status-check {
+        @apply size-3.5 shrink-0 text-green-600 dark:text-green-400;
     }
 
     .status-red { --status-color: #dc2626; }
@@ -257,8 +307,13 @@ button, a, input, select, textarea {
     }
 
     .data-control:focus-visible {
-        outline: 2px solid var(--color-primary);
-        outline-offset: 2px;
+        @apply border-blue-400 ring-2 ring-blue-500/20 outline-none;
+    }
+
+    @media (pointer: fine) {
+        .data-control.toolbar-control {
+            height: 2.25rem;
+        }
     }
 
     .dropdown-trigger {
@@ -429,7 +484,7 @@ button, a, input, select, textarea {
             color: #cbd5e1;
         }
 
-        & .program-status::before, & .status-badge::before {
+        & .status-badge::before {
             filter: brightness(1.5);
         }
 

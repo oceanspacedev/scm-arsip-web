@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SCM TaxVault - Arsip Dokumen Pajak</title>
+    <title>Arsip Dokumen Pajak</title>
 
     <link rel="icon" type="image/svg+xml" href="/images/arsip-symbol.svg">
 

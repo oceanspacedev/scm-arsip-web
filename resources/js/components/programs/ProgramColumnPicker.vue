@@ -21,7 +21,7 @@ function toggle(key, checked) {
 
 <template>
   <PopoverRoot>
-    <PopoverTrigger class="data-control hidden cursor-pointer items-center gap-2 hover:bg-neutral-50 md:inline-flex dark:hover:bg-slate-700">
+    <PopoverTrigger class="kumo-action kumo-action-lg hidden md:inline-flex">
       <PhColumns aria-hidden="true" class="size-4" />
       Kolom
       <span class="text-xs tabular-nums text-neutral-500 dark:text-slate-400">{{ selected.length }}/{{ layout.available.length }}</span>
@@ -31,7 +31,7 @@ function toggle(key, checked) {
         class="dropdown-panel w-[24rem] max-w-[calc(100vw-24px)] max-h-[var(--reka-popover-content-available-height)] overflow-y-auto p-3 text-sm">
         <div class="flex items-center justify-between pl-1">
           <h2 class="font-semibold">Pilih kolom</h2>
-          <PopoverClose aria-label="Tutup pilihan kolom" class="cursor-pointer rounded-md p-1.5 hover:bg-neutral-100 dark:hover:bg-slate-800">
+          <PopoverClose aria-label="Tutup pilihan kolom" class="kumo-action kumo-ghost -mr-1 size-8 px-0">
             <PhX aria-hidden="true" class="size-4" />
           </PopoverClose>
         </div>

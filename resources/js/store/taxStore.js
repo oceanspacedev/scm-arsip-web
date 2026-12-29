@@ -346,23 +346,22 @@ export function formatUploadDate(dateString) {
     }
 }
 
-export function getCompleteness(program) {
-    if (!program || !program.documents) {
-        return { count: 0, total: 3, status: 'Belum Lengkap', badgeType: 'danger' };
-    }
-    const docTypes = new Set((program.documents || []).map(d => d.document_type));
-    let count = 0;
-    if (docTypes.has('invoice')) count++;
-    if (docTypes.has('faktur_pajak')) count++;
-    if (docTypes.has('mou')) count++;
+// Syarat dokumen terpisah dari aturan PPN. Rebate tetap memerlukan FP.
+export function requiresTaxInvoice(program) {
+    const category = String(program?.category ?? '').trim().toLowerCase().replace(/[\s_-]+/g, ' ');
+    return !['bonus', 'price protection', 'price production'].includes(category);
+}
 
-    if (count === 3) {
-        return { count: 3, total: 3, status: 'Lengkap', badgeType: 'success' };
+export function getCompleteness(program) {
+    const total = requiresTaxInvoice(program) ? 3 : 2;
+    const count = program ? total - getMissingDocuments(program).length : 0;
+    if (count === total) {
+        return { count, total, status: 'Lengkap', badgeType: 'success' };
     }
     if (count > 0) {
-        return { count, total: 3, status: 'Sebagian', badgeType: 'warning' };
+        return { count, total, status: 'Sebagian', badgeType: 'warning' };
     }
-    return { count: 0, total: 3, status: 'Belum Lengkap', badgeType: 'danger' };
+    return { count, total, status: 'Belum Lengkap', badgeType: 'danger' };
 }
 
 export function getMissingDocuments(program) {
@@ -370,7 +369,7 @@ export function getMissingDocuments(program) {
     const docTypes = (program.documents || []).map(d => d.document_type);
     const missing = [];
     if (!docTypes.includes('invoice')) missing.push('Invoice');
-    if (!docTypes.includes('faktur_pajak')) missing.push('Faktur Pajak');
+    if (requiresTaxInvoice(program) && !docTypes.includes('faktur_pajak')) missing.push('Faktur Pajak');
     if (!docTypes.includes('mou')) missing.push('Memo/DO');
     return missing;
 }
@@ -606,7 +605,7 @@ export function summarizeDashboard(programs) {
         totalPpn += Number(p.ppn) || 0;
 
         const c = getCompleteness(p);
-        if (c.count === 3) lengkapCount++;
+        if (c.count === c.total) lengkapCount++;
         else if (c.count > 0) sebagianCount++;
         else belumLengkapCount++;
     });
@@ -642,22 +641,18 @@ export const useTaxStore = () => {
     const needAttentionPrograms = computed(() => {
         // Return up to 5 programs that are incomplete or partial, prioritizing partial that only need 1 doc
         return dashboardPrograms.value
-            .filter(p => (p.documents?.length || 0) < 3)
-            .sort((a, b) => {
-                const countA = a.documents?.length || 0;
-                const countB = b.documents?.length || 0;
-                // show 2/3 first so user can quickly make them complete
-                return countB - countA;
-            })
+            .map(p => ({ p, missing: getMissingDocuments(p) }))
+            .filter(({ missing }) => missing.length)
+            .sort((a, b) => a.missing.length - b.missing.length)
             .slice(0, 5)
-            .map(p => ({
+            .map(({ p, missing }) => ({
                 id: p.id,
                 name: p.program_name,
                 supplier: p.supplier,
                 invoiceNumber: p.invoice_number,
                 total: p.total_invoice,
-                missingDocs: getMissingDocuments(p).join(', ') || 'Semua Dokumen',
-                currentCount: p.documents?.length || 0,
+                missingDocs: missing.join(', '),
+                currentCount: getCompleteness(p).count,
             }));
     });
 
@@ -736,13 +731,13 @@ export const useTaxStore = () => {
         const docTypes = (p.documents || []).map(d => d.document_type);
 
         if (status === 'lengkap' || status === 'Dokumen Lengkap') {
-            return comp.count === 3;
+            return comp.count === comp.total;
         }
         if (status === 'terverifikasi' || status === 'Terverifikasi Pajak') {
             return docTypes.includes('faktur_pajak');
         }
         if (status === 'kurang_faktur' || status === 'Kurang Faktur Pajak') {
-            return !docTypes.includes('faktur_pajak');
+            return requiresTaxInvoice(p) && !docTypes.includes('faktur_pajak');
         }
         if (status === 'kurang_mou' || status === 'Kurang Memo/MOU' || status === 'Kurang Memo/DO') {
             return !docTypes.includes('mou');
@@ -754,7 +749,7 @@ export const useTaxStore = () => {
             return comp.count === 0;
         }
         if (status === 'sebagian') {
-            return comp.count > 0 && comp.count < 3;
+            return comp.count > 0 && comp.count < comp.total;
         }
         return true;
     }
@@ -1356,7 +1351,7 @@ export const useTaxStore = () => {
                     Number(p.total_invoice) || 0,
                     p.faktur_number || '-',
                     p.faktur_date ? formatDate(p.faktur_date) : '-',
-                    `${comp.count}/3 (${comp.status})`,
+                    `${comp.count}/${comp.total} (${comp.status})`,
                     docs
                 ];
             });
@@ -1450,7 +1445,7 @@ export const useTaxStore = () => {
                     p.total_invoice || 0,
                     `"${p.faktur_number || '-'}"`,
                     `"${p.faktur_date ? formatDate(p.faktur_date) : '-'}"`,
-                    `"${comp.count}/3 (${comp.status})"`,
+                    `"${comp.count}/${comp.total} (${comp.status})"`,
                     `"${docs}"`
                 ].join(',');
             })

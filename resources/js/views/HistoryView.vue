@@ -13,11 +13,11 @@
           v-model="search"
           type="search"
           placeholder="Cari berkas, program, nomor, atau pengunggah"
-          class="data-control w-full ps-9 placeholder:text-neutral-500 dark:placeholder:text-slate-400"
+          class="data-control toolbar-control w-full ps-9 placeholder:text-neutral-500 dark:placeholder:text-slate-400"
         />
       </label>
-      <KumoSelect v-model="status" label="Status unggahan" :options="statusOptions" class="sm:shrink-0" />
-      <KumoSelect v-model="source" label="Sumber unggahan" :options="sourceOptions" class="sm:shrink-0" />
+      <KumoSelect v-model="status" label="Status unggahan" :options="statusOptions" class="toolbar-control sm:shrink-0" />
+      <KumoSelect v-model="source" label="Sumber unggahan" :options="sourceOptions" class="toolbar-control sm:shrink-0" />
     </div>
 
     <section class="bg-white dark:bg-[#111827] rounded-xl border border-neutral-200 dark:border-slate-800 overflow-hidden">
@@ -57,7 +57,7 @@
                 <p v-if="log.program?.company_name" class="mt-0.5 table-meta">{{ log.program.company_name }}</p>
               </td>
               <td class="history-result">
-                <p class="program-status min-h-5" :class="STATUS[log.status]?.color || 'status-neutral'">
+                <p class="program-status" :class="STATUS[log.status]?.color || 'status-neutral'">
                   {{ STATUS[log.status]?.label || log.status }}
                 </p>
                 <p v-if="detail(log)" class="mt-0.5 table-meta">{{ detail(log) }}</p>

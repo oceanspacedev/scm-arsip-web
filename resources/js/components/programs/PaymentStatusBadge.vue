@@ -1,7 +1,6 @@
 <script setup>
 import { computed } from 'vue';
 import KumoSelect from '../ui/KumoSelect.vue';
-import { PhCaretUpDown } from '@phosphor-icons/vue';
 import { paymentStatus } from '../../utils/paymentStatus';
 
 const props = defineProps({
@@ -12,24 +11,21 @@ const props = defineProps({
 defineEmits(['change']);
 
 const badge = computed(() => paymentStatus(props.status));
-const choices = computed(() => props.options?.some(opt => opt.value === badge.value)
-  ? props.options
-  : [badge.value, ...(props.options ?? [])]);
+const choices = computed(() => {
+  const current = badge.value;
+  const options = props.options ?? [];
+  return options.some(option => option.value === current.value) ? options : [current, ...options];
+});
 </script>
 
 <template>
-  <span
-    class="program-status relative focus-within:ring-2 focus-within:ring-[color:var(--status-color)] focus-within:ring-offset-2"
-    :class="[badge.color, { 'hover:brightness-90': editable }]"
-    @click.stop
-  >
+  <span class="inline-flex max-w-full align-middle" @click.stop>
     <KumoSelect v-if="editable && options" inline label="Status Payment" title="Ubah Status Payment"
-      :model-value="badge.value" :options="choices" class="rounded-sm focus-visible:outline-none"
+      :model-value="badge.value" :options="choices" class="program-status" :class="badge.color"
       @update:model-value="$emit('change', $event)">
       {{ badge.label }}
-      <PhCaretUpDown aria-hidden="true" class="size-3.5" />
     </KumoSelect>
-    <template v-else>{{ badge.label }}</template>
+    <span v-else class="program-status" :class="badge.color">{{ badge.label }}</span>
   </span>
 </template>
 

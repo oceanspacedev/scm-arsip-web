@@ -73,10 +73,7 @@ const store = useTaxStore();
 const alertList = computed(() => {
   const all = store.dashboardPrograms.value || [];
   return all
-    .filter(p => {
-      const docs = p.documents || [];
-      return docs.length < 3;
-    })
+    .filter(p => getMissingDocuments(p).length > 0)
     .sort((a, b) => {
       // Show programs with 0 docs or 1-2 docs
       const countA = a.documents?.length || 0;

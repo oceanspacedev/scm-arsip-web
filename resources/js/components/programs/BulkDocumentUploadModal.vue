@@ -34,24 +34,28 @@
         </span>
       </label>
 
+      <UploadProgress v-if="isSending" label="Menyiapkan dokumen" />
       <ul
         v-if="entries.length > 0"
         class="max-h-[40vh] overflow-y-auto rounded-lg border border-neutral-200 dark:border-slate-800 divide-y divide-neutral-200 dark:divide-slate-800"
       >
         <li v-for="(entry, index) in entries" :key="entry.key" class="px-3 py-2 flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <p class="truncate font-medium text-slate-800 dark:text-slate-200" :title="entry.file.name">{{ entry.file.name }}</p>
+          <component :is="entry.file.type.startsWith('image/') ? PhFileImage : PhFilePdf"
+            class="size-5 shrink-0 text-neutral-500 dark:text-slate-400" aria-hidden="true" />
+          <div class="min-w-0 flex-1">
+            <p class="wrap-anywhere text-ui font-medium text-slate-800 dark:text-slate-200">{{ entry.file.name }}</p>
             <p v-if="entry.pages > 1" class="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
               {{ entry.pages }} halaman{{ splitPages ? ` · dipecah jadi ${entry.pages} dokumen` : '' }}
             </p>
           </div>
           <button
             type="button"
-            class="shrink-0 text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+            class="kumo-action kumo-ghost kumo-delete size-8 px-0"
+            :aria-label="'Hapus ' + entry.file.name"
             :disabled="isSending"
             @click="entries.splice(index, 1)"
           >
-            Hapus
+            <PhX class="size-4" aria-hidden="true" />
           </button>
         </li>
       </ul>
@@ -60,7 +64,7 @@
     <template #footer>
       <button
         type="button"
-        class="h-10 px-3 rounded-lg border border-neutral-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+        class="kumo-action kumo-action-lg"
         :disabled="isSending"
         @click="handleOpenChange(false)"
       >
@@ -79,10 +83,11 @@
 </template>
 
 <script setup>
-import { PhCloudArrowUp } from '@phosphor-icons/vue';
+import { PhCloudArrowUp, PhFileImage, PhFilePdf, PhX } from '@phosphor-icons/vue';
 import { ref, computed } from 'vue';
 
 import Dialog from '../ui/Dialog.vue';
+import UploadProgress from '../ui/UploadProgress.vue';
 import { useDocumentUploadQueue } from '../../store/documentUploadQueue';
 import { countPdfPages, splitPdfPages } from '../../utils/pdfSplit';
 

@@ -1,7 +1,7 @@
 const statuses = [
-  { value: 'WAITING PAYMENT', label: 'Waiting Payment', color: 'status-red' },
+  { value: 'WAITING PAYMENT', label: 'Waiting Payment', color: 'status-amber' },
   { value: 'cbd', label: 'CBD', master: 'CBD (Cash Before Delivery)', color: 'status-blue' },
-  { value: 'tempo', label: 'Tempo', color: 'status-amber' },
+  { value: 'tempo', label: 'Tempo', color: 'status-violet' },
   { value: 'PAID', label: 'Paid', master: 'Paid (Lunas)', color: 'status-green' },
 ];
 

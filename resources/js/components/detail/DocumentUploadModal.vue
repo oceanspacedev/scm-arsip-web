@@ -2,14 +2,17 @@
   <Dialog
     :open="open"
     :title="modalTitle"
-    description="Pilih satu atau beberapa berkas untuk ditambahkan."
+    :description="isUploading ? 'Progres dihitung per berkas.' : 'Pilih satu atau beberapa berkas untuk ditambahkan.'"
     maxWidth="max-w-md"
     @update:open="$emit('update:open', $event)"
   >
     <template #icon><PhCloudArrowUp class="size-5 shrink-0" aria-hidden="true" /></template>
     <div class="space-y-4 text-xs">
-      <!-- Drag & Drop Area -->
+      <UploadProgress v-if="isUploading"
+        :label="preparing ? 'Menyiapkan berkas' : 'Mengunggah dokumen'"
+        :completed="results.length" :total="preparing ? 0 : selectedFiles.length" />
       <div
+        v-else
         role="button" tabindex="0" aria-label="Pilih berkas dari komputer"
         class="cursor-pointer rounded-lg border border-dashed px-4 py-7 text-center transition-colors focus-visible:outline-2 focus-visible:outline-blue-500"
         @keydown.enter.prevent="$refs.fileInput.click()"
@@ -43,18 +46,19 @@
       <!-- Selected Files List -->
       <div v-if="selectedFiles.length > 0" class="space-y-2">
         <div class="flex items-center justify-between text-xs text-neutral-600 dark:text-slate-400 font-medium px-1">
-          <span>{{ selectedFiles.length }} berkas dipilih</span>
+          <span v-if="isUploading" role="status">{{ results.length }} dari {{ selectedFiles.length }} berkas diproses</span>
+          <span v-else>{{ selectedFiles.length }} berkas dipilih</span>
           <button
+            v-if="!isUploading"
             type="button"
             class="inline-flex cursor-pointer items-center gap-1 text-rose-600 hover:underline dark:text-rose-400"
-            :disabled="isUploading"
             @click="selectedFiles = []"
           >
             <PhTrash class="size-3.5" aria-hidden="true" /> Hapus semua
           </button>
         </div>
 
-        <div class="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+        <div class="max-h-[min(42dvh,18rem)] space-y-1.5 overflow-y-auto px-0.5 py-0.5">
           <div
             v-for="(f, idx) in selectedFiles"
             :key="idx"
@@ -67,6 +71,14 @@
                 <p class="text-xs text-neutral-600 dark:text-slate-400">{{ formatSize(f.size) }}</p>
               </div>
             </div>
+            <span v-if="isUploading && idx < results.length" class="program-status shrink-0"
+              :class="results[idx] ? 'status-green' : 'status-red'">
+              {{ results[idx] ? 'Tersimpan' : 'Gagal' }}
+            </span>
+            <span v-else-if="isUploading" class="program-status shrink-0"
+              :class="idx === results.length ? 'status-blue' : 'status-amber'">
+              {{ idx !== results.length ? 'Menunggu' : preparing ? 'Disiapkan' : 'Mengunggah' }}
+            </span>
             <button
               v-if="!isUploading"
               type="button"
@@ -79,26 +91,12 @@
             </button>
           </div>
         </div>
-
-        <!-- Progress Bar when Uploading -->
-        <div v-if="isUploading" class="p-3 bg-neutral-50 dark:bg-slate-900 rounded-lg border border-neutral-200 dark:border-slate-700 space-y-1.5">
-          <div class="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
-            <span>Mengunggah berkas...</span>
-            <span class="font-semibold">{{ uploadProgress }}%</span>
-          </div>
-          <div role="progressbar" aria-label="Progres unggahan" :aria-valuenow="uploadProgress" class="w-full rounded-full bg-slate-200 dark:bg-slate-800 h-1.5 overflow-hidden">
-            <div
-              class="bg-blue-600 dark:bg-blue-400 h-1.5 rounded-full transition-all duration-300"
-              :style="{ width: uploadProgress + '%' }"
-            ></div>
-          </div>
-        </div>
       </div>
     </div>
 
     <template #footer>
       <div class="flex items-center justify-end gap-2">
-        <button type="button" class="kumo-action min-h-9"
+        <button type="button" class="kumo-action kumo-action-lg"
           :disabled="isUploading"
           @click="$emit('update:open', false)"
         >
@@ -106,12 +104,11 @@
         </button>
         <button
           type="button"
-          class="btn-save min-h-9 py-1.5 text-ui"
+          class="btn-save"
           :disabled="selectedFiles.length === 0 || isUploading"
           @click="startUpload"
         >
-          <PhCircleNotch v-if="isUploading" class="size-4 animate-spin" aria-hidden="true" />
-          <PhUploadSimple v-else class="size-4" aria-hidden="true" />
+          <PhUploadSimple v-if="!isUploading" class="size-4" aria-hidden="true" />
           <span v-if="isUploading">Mengunggah…</span>
           <span v-else>Unggah {{ selectedFiles.length > 0 ? `(${selectedFiles.length}) Berkas` : 'Berkas' }}</span>
         </button>
@@ -121,16 +118,18 @@
 </template>
 
 <script setup>
-import { PhCircleNotch, PhCloudArrowUp, PhFileImage, PhFilePdf, PhFiles, PhTrash, PhUploadSimple, PhX } from '@phosphor-icons/vue';
+import { PhCloudArrowUp, PhFileImage, PhFilePdf, PhFiles, PhTrash, PhUploadSimple, PhX } from '@phosphor-icons/vue';
 import { ref, computed, watch } from 'vue';
 
 import Dialog from '../ui/Dialog.vue';
+import UploadProgress from '../ui/UploadProgress.vue';
 
 import { useTaxStore } from '../../store/taxStore';
 
 const store = useTaxStore();
 
 const props = defineProps({
+  programId: [String, Number],
   open: {
     type: Boolean,
     default: false
@@ -145,11 +144,12 @@ const props = defineProps({
   }
 });
 
-const emit = defineEmits(['update:open', 'uploaded']);
+const emit = defineEmits(['update:open']);
 
 const isDragging = ref(false);
 const selectedFiles = ref([]);
-const uploadProgress = ref(0);
+const results = ref([]);
+const preparing = ref(false);
 const isUploading = ref(false);
 
 const modalTitle = computed(() => {
@@ -159,7 +159,8 @@ const modalTitle = computed(() => {
 watch(() => props.open, (isOpen) => {
   if (isOpen) {
     selectedFiles.value = [];
-    uploadProgress.value = 0;
+    results.value = [];
+    preparing.value = false;
     isUploading.value = false;
   }
 });
@@ -221,37 +222,41 @@ async function readFileAsDataUrl(file) {
 }
 
 async function startUpload() {
-  if (selectedFiles.value.length === 0) return;
+  if (isUploading.value || !selectedFiles.value.length || props.programId == null) return;
 
   isUploading.value = true;
-  uploadProgress.value = 20;
+  preparing.value = true;
 
-  const total = selectedFiles.value.length;
+  const files = selectedFiles.value;
+  const { programId, docType } = props;
   const uploadedResults = [];
 
-  for (let i = 0; i < total; i++) {
-    const file = selectedFiles.value[i];
+  for (const file of files) {
     const dataUrl = await readFileAsDataUrl(file);
     const sizeFormatted = formatSize(file.size);
 
     uploadedResults.push({
-      docType: props.docType,
-      file: file,
+      docType,
+      file,
       name: file.name,
       sizeFormatted: sizeFormatted,
       type: file.type || 'application/pdf',
       dataUrl: dataUrl
     });
-
-    uploadProgress.value = Math.min(95, Math.round(((i + 1) / total) * 90));
   }
 
-  uploadProgress.value = 100;
-
-  setTimeout(() => {
-    emit('uploaded', uploadedResults);
-    isUploading.value = false;
-    emit('update:open', false);
-  }, 200);
+  // Capture this batch so a later dialog cannot redirect uploads or inherit results.
+  if (files === selectedFiles.value) preparing.value = false;
+  try {
+    for (const file of uploadedResults) {
+      const saved = await store.uploadDocument(programId, docType, file);
+      if (files === selectedFiles.value) results.value.push(saved);
+    }
+  } finally {
+    if (files === selectedFiles.value) {
+      isUploading.value = false;
+      emit('update:open', false);
+    }
+  }
 }
 </script>

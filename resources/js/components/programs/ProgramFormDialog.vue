@@ -86,14 +86,8 @@
             </label>
           </div>
           <div v-if="!editing" class="fields mt-3.5">
-            <label>
-              <span>Periode mulai</span>
-              <input v-model="form.start_date" type="date" />
-            </label>
-            <label>
-              <span>Periode selesai</span>
-              <input v-model="form.end_date" type="date" :min="form.start_date || undefined" />
-            </label>
+            <KumoDatePicker v-model="form.start_date" label="Periode mulai" />
+            <KumoDatePicker v-model="form.end_date" label="Periode selesai" :min="form.start_date" />
           </div>
         </section>
       </fieldset>
@@ -109,14 +103,8 @@
             <span>No. invoice <b v-if="!editing">*</b></span>
             <input ref="firstField" v-model="form.invoice_number" :required="!editing" pattern=".*\S.*" placeholder="INV/SCM/2026/1042" />
           </label>
-          <label>
-            <span>Tanggal invoice <b v-if="!editing">*</b></span>
-            <input v-model="form.program_date" type="date" :required="!editing" />
-          </label>
-          <label v-if="!editing">
-            <span>Jatuh tempo</span>
-            <input v-model="form.due_date" type="date" />
-          </label>
+          <KumoDatePicker v-model="form.program_date" label="Tanggal invoice" :required="!editing" />
+          <KumoDatePicker v-if="!editing" v-model="form.due_date" label="Jatuh tempo" />
           <label class="sm:col-span-2 md:col-span-1">
             <span>Nilai DPP (Rp) <b>*</b></span>
             <input v-model.number="form.dpp" type="number" inputmode="numeric" :min="editing ? undefined : 0" :step="editing ? 'any' : 1" @input="recalculatePpn(); recalculatePph()" required placeholder="0" />
@@ -154,10 +142,7 @@
             <span>No. faktur pajak</span>
             <input v-model="form.tax_invoice_number" placeholder="010.000-26.00000001" />
           </label>
-          <label>
-            <span>Tanggal faktur pajak</span>
-            <input v-model="form.tax_invoice_date" type="date" />
-          </label>
+          <KumoDatePicker v-model="form.tax_invoice_date" label="Tanggal faktur pajak" />
           <label class="sm:col-span-2">
             <span>Catatan pemeriksaan pajak</span>
             <textarea v-model="form.tax_notes" rows="2" placeholder="Tambahkan catatan jika diperlukan"></textarea>
@@ -171,7 +156,7 @@
     </form>
 
     <template #footer>
-      <button type="button" :disabled="saving" class="h-9 cursor-pointer rounded-lg border border-neutral-200 bg-white px-4 text-sm font-medium hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700"
+      <button type="button" :disabled="saving" class="kumo-action kumo-action-lg"
         @click="hasBack ? changeStep(1) : close()">
         {{ hasBack ? 'Kembali' : 'Batal' }}
       </button>
@@ -183,6 +168,7 @@
 </template>
 
 <script setup>
+import KumoDatePicker from '@/components/ui/KumoDatePicker.vue';
 import KumoSelect from '@/components/ui/KumoSelect.vue';
 import { ref, reactive, computed, watch, nextTick, useId } from 'vue';
 import PaymentStatusBadge from './PaymentStatusBadge.vue';
@@ -557,10 +543,10 @@ b {
 .fields label {
   @apply grid min-w-0 gap-1.5 text-ui font-medium text-slate-700 dark:text-slate-200;
 }
-.fields :is(input, textarea) {
+.fields :is(input:not(.calendar-input), textarea) {
   @apply min-w-0 w-full rounded-lg border border-neutral-200 bg-white px-3 text-base font-normal text-neutral-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 focus:outline-none sm:text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:scheme-dark;
 }
-.fields :is(input, .dropdown-trigger) {
+.fields :is(input:not(.calendar-input), .dropdown-trigger) {
   @apply h-11 sm:h-10;
 }
 .fields .dropdown-trigger {

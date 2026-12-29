@@ -153,8 +153,9 @@
                   IN
                 </button>
 
-                <!-- FAKTUR PAJAK -->
+                <!-- FAKTUR PAJAK (disembunyikan bila kategori tanpa FP dan belum ada berkas) -->
                 <button
+                  v-if="requiresTaxInvoice(program) || hasDoc(program, 'faktur_pajak')"
                   type="button"
                   class="px-1.5 py-0.5 rounded-md transition-all select-none active:scale-95"
                   :class="[
@@ -359,8 +360,9 @@
               IN
             </button>
 
-            <!-- FAKTUR PAJAK -->
+            <!-- FAKTUR PAJAK (disembunyikan bila kategori tanpa FP dan belum ada berkas) -->
             <button
+              v-if="requiresTaxInvoice(program) || hasDoc(program, 'faktur_pajak')"
               type="button"
               class="px-2 py-1 rounded-md font-medium transition-all select-none active:scale-95"
               :class="[
@@ -398,7 +400,7 @@
           <div class="flex items-center gap-1.5">
             <button
               type="button"
-              class="h-8 px-2.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-medium transition-colors flex items-center gap-1 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer"
+              class="kumo-action"
               @click="goToDetail(program.id)"
               title="Lihat Detail"
             >
@@ -407,7 +409,7 @@
             <button
               v-if="canEditProgram"
               type="button"
-              class="h-8 px-2.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer flex items-center justify-center"
+              class="kumo-action"
               title="Edit Data Program"
               @click="editingProgram = program"
             >
@@ -416,7 +418,7 @@
             <button
               v-if="isAdmin"
               type="button"
-              class="h-8 px-2.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer flex items-center justify-center"
+              class="kumo-action kumo-delete"
               title="Hapus Program"
               @click="openDeleteConfirm(program)"
             >
@@ -483,7 +485,7 @@
       v-model:open="isUploadOpen"
       :docType="uploadDocType"
       :docLabel="uploadDocLabel"
-      @uploaded="handleUploaded"
+      :program-id="uploadTargetProgram?.id"
     />
   </div>
 </template>
@@ -510,6 +512,7 @@ import {
   getProgramCompanyName,
   getProgramBrand,
   getProgramPoSjNumber,
+  requiresTaxInvoice,
 } from '../../store/taxStore';
 import DocumentPreviewSheet from '../detail/DocumentPreviewSheet.vue';
 import DocumentUploadModal from '../detail/DocumentUploadModal.vue';
@@ -622,19 +625,6 @@ function handlePillClick(program, docType, docLabel) {
     uploadDocType.value = docType;
     uploadDocLabel.value = `${docLabel} (${program.program_name})`;
     isUploadOpen.value = true;
-  }
-}
-
-async function handleUploaded(fileData) {
-  if (uploadTargetProgram.value) {
-    if (Array.isArray(fileData)) {
-      for (const f of fileData) {
-        await store.uploadDocument(uploadTargetProgram.value.id, f.docType, f);
-      }
-    } else {
-      await store.uploadDocument(uploadTargetProgram.value.id, fileData.docType, fileData);
-    }
-    isUploadOpen.value = false;
   }
 }
 

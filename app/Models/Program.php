@@ -50,14 +50,40 @@ class Program extends Model
         return $this->hasMany(ProgramDocument::class, 'program_id');
     }
 
-    /**
-     * Setelah dokumen dihapus atau dipindah ke program lain: kembali "Perlu Tindakan"
-     * bila Invoice, Faktur Pajak, dan Memo/DO tidak lagi lengkap.
-     */
-    public function markIncompleteIfDocumentsMissing(): void
+    public function requiresTaxInvoice(): bool
     {
-        if ($this->documents()->distinct()->count('type') < 3) {
-            $this->update(['status' => 'Perlu Tindakan']);
+        // Terpisah dari ketentuan PPN, karena Rebate tetap memerlukan FP.
+        $category = preg_replace('/[\s_-]+/', ' ', self::normalizeKeyPart($this->category));
+
+        return !in_array($category, ['bonus', 'price protection', 'price production'], true);
+    }
+
+    private function documentStatus(array $types): string
+    {
+        $complete = in_array('invoice', $types, true)
+            && (in_array('memo', $types, true) || in_array('mou', $types, true))
+            && (!$this->requiresTaxInvoice() || in_array('faktur', $types, true) || in_array('faktur_pajak', $types, true));
+
+        return $complete ? 'Lengkap' : 'Perlu Tindakan';
+    }
+
+    // Terapkan pengecualian pada arsip lama tanpa menulis ulang data saat dibaca.
+    public function getStatusAttribute(?string $value): ?string
+    {
+        if ($this->relationLoaded('documents') && !$this->requiresTaxInvoice()) {
+            return $this->documentStatus($this->documents->pluck('type')->all());
+        }
+
+        return $value;
+    }
+
+    public function syncDocumentStatus(): void
+    {
+        // Relasi yang sebelumnya dimuat dapat kedaluwarsa setelah unggah atau hapus.
+        $this->unsetRelation('documents');
+        $status = $this->documentStatus($this->documents()->pluck('type')->all());
+        if ($this->status !== $status) {
+            $this->update(['status' => $status]);
         }
     }
 

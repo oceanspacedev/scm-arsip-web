@@ -74,15 +74,15 @@ function handleUpdate(next) {
         class="data-control dropdown-trigger"
         @keydown.down.prevent="$event.currentTarget.click()"
       >
-        <span :id="valueId" class="truncate">{{ triggerLabel }}</span>
+        <span :id="valueId" class="min-w-0 truncate">{{ triggerLabel }}</span>
         <span class="flex shrink-0 items-center gap-2">
           <span
             v-if="multiple && selectedValues.length > 1"
-            class="rounded-full bg-blue-600/15 px-1.5 py-0.5 text-xs font-semibold leading-none text-blue-600 dark:bg-blue-500/20 dark:text-blue-300"
+            class="rounded-md bg-blue-50 px-1.5 py-0.5 text-xs font-medium tabular-nums text-blue-700 dark:bg-blue-950 dark:text-blue-300"
           >
             {{ selectedValues.length }}
           </span>
-          <PhCaretUpDown aria-hidden="true" class="size-4" />
+          <PhCaretUpDown aria-hidden="true" class="size-4 text-neutral-500 dark:text-slate-400" />
         </span>
       </ComboboxTrigger>
     </ComboboxAnchor>
@@ -93,7 +93,7 @@ function handleUpdate(next) {
         :collision-padding="8"
         :side-offset="4"
         :aria-label="label"
-        class="dropdown-panel w-[var(--reka-combobox-trigger-width)] max-h-[var(--reka-combobox-content-available-height)] overflow-hidden"
+        class="dropdown-panel flex max-h-[var(--reka-combobox-content-available-height)] w-[var(--reka-combobox-trigger-width)] flex-col overflow-hidden"
       >
         <div class="relative shrink-0 border-b border-neutral-200 dark:border-slate-700">
           <PhMagnifyingGlass class="pointer-events-none absolute top-3 left-3 size-4 text-neutral-500 dark:text-slate-400" aria-hidden="true" />
@@ -104,7 +104,7 @@ function handleUpdate(next) {
             class="h-10 w-full bg-transparent pr-3 pl-9 text-sm outline-none"
           />
         </div>
-        <div class="max-h-[min(14rem,calc(var(--reka-combobox-content-available-height)-3.5rem))] overflow-y-auto overscroll-contain p-1.5">
+        <div class="min-h-0 max-h-72 overflow-y-auto overscroll-contain p-1.5">
           <ComboboxEmpty class="px-3 py-2 text-xs text-slate-500 dark:text-slate-300">Tidak ada hasil</ComboboxEmpty>
           <ComboboxItem
             v-for="(option, index) in options"
@@ -112,7 +112,7 @@ function handleUpdate(next) {
             :value="option.value"
             :text-value="option.label"
             class="dropdown-item"
-            :class="{ 'mb-1 border-b border-neutral-100 dark:border-slate-700': multiple && index === 0 }"
+            :class="{ 'mb-1 font-medium': multiple && index === 0 }"
           >
             <span
               v-if="multiple"
@@ -124,7 +124,7 @@ function handleUpdate(next) {
             >
               <PhCheck v-if="isSelected(option)" class="size-3" />
             </span>
-            <span class="min-w-0 flex-1">{{ option.label }}</span>
+            <span class="min-w-0 flex-1 wrap-anywhere">{{ option.label }}</span>
             <PhCheck v-if="!multiple && isSelected(option)" aria-hidden="true" class="size-4 shrink-0" />
           </ComboboxItem>
         </div>

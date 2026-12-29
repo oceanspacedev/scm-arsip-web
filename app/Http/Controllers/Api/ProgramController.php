@@ -406,6 +406,9 @@ class ProgramController extends Controller
 
         if (!empty($data)) {
             $program->update($data);
+            if ($program->wasChanged('category')) {
+                $program->syncDocumentStatus();
+            }
         }
 
         return response()->json([
@@ -715,11 +718,7 @@ class ProgramController extends Controller
             'uploaded_at' => Carbon::now()
         ]);
 
-        // Check completeness across distinct document types
-        $types = $program->documents()->pluck('type')->toArray();
-        if (count(array_unique($types)) >= 3) {
-            $program->update(['status' => 'Lengkap']);
-        }
+        $program->syncDocumentStatus();
 
         return $document;
     }
@@ -853,7 +852,7 @@ class ProgramController extends Controller
         if (!empty($updates)) {
             $program->update($updates);
         }
-        $program->markIncompleteIfDocumentsMissing();
+        $program->syncDocumentStatus();
 
         return response()->json([
             'success' => true,
@@ -1023,6 +1022,9 @@ class ProgramController extends Controller
                             'uploaded_at' => Carbon::now()
                         ]);
                     }
+                }
+                if (!$program->requiresTaxInvoice() || $program->wasChanged('category') || !empty($p['documents'])) {
+                    $program->syncDocumentStatus();
                 }
                 $imported++;
             }

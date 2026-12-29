@@ -31,7 +31,7 @@
               aria-label="Menu akun"
               :title="currentUser?.name || userRole"
               :disabled="isLoggingOut"
-              class="group inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg px-1.5 transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:cursor-wait data-[state=open]:bg-neutral-100 dark:hover:bg-slate-800 dark:data-[state=open]:bg-slate-800"
+              class="group inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg px-1.5 transition-colors hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:cursor-wait data-[state=open]:bg-neutral-100 dark:hover:bg-slate-800 dark:data-[state=open]:bg-slate-800"
             >
               <span class="grid size-7 place-items-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-200">
                 <PhUser aria-hidden="true" class="size-4" />

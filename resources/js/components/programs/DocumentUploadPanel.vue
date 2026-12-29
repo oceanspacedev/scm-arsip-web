@@ -4,28 +4,30 @@
     v-if="queue.items.length > 0"
     class="fixed bottom-4 right-4 z-40 w-[min(400px,calc(100vw-2rem))] rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#111827] shadow-lg text-xs"
   >
-    <div class="flex items-center gap-2.5 px-4 py-3">
-      <PhCloudArrowUp class="size-5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-      <div class="min-w-0 flex-1">
-        <p class="font-medium text-neutral-900 dark:text-slate-100">Unggah dokumen</p>
-        <p class="text-xs text-neutral-600 dark:text-slate-400 truncate">{{ headline }}</p>
+    <div class="space-y-2 px-4 py-3.5">
+      <UploadProgress v-if="queue.isProcessing" label="Memproses dokumen"
+        :completed="counts.finished + (counts.review || 0)" :total="counts.total" />
+      <p v-else class="text-sm font-medium text-neutral-900 dark:text-slate-100">Hasil unggahan</p>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <p role="status" class="min-w-28 flex-1 text-xs text-neutral-600 dark:text-slate-400">{{ headline }}</p>
+        <button
+          type="button"
+          class="kumo-action kumo-action-sm"
+          :aria-expanded="expanded"
+          @click="expanded = !expanded"
+        >
+          {{ expanded ? 'Sembunyikan' : 'Lihat' }}
+        </button>
+        <button
+          v-if="isAllFinished"
+          type="button"
+          class="kumo-action kumo-ghost -mr-1 size-8 px-0"
+          aria-label="Tutup"
+          @click="close"
+        >
+          <PhX aria-hidden="true" class="size-4" />
+        </button>
       </div>
-      <button
-        type="button"
-        class="shrink-0 text-xs font-medium text-neutral-600 hover:text-slate-900 dark:hover:text-slate-100 cursor-pointer"
-        @click="expanded = !expanded"
-      >
-        {{ expanded ? 'Sembunyikan' : 'Lihat' }}
-      </button>
-      <button
-        v-if="isAllFinished"
-        type="button"
-        class="shrink-0 p-1 -mr-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-        aria-label="Tutup"
-        @click="close"
-      >
-        <PhX aria-hidden="true" class="size-4" />
-      </button>
     </div>
 
     <ul
@@ -33,13 +35,14 @@
       class="max-h-[55vh] overflow-y-auto border-t border-slate-100 dark:border-slate-800 divide-y divide-neutral-200 dark:divide-slate-800"
     >
       <li v-for="item in queue.items" :key="item.key" class="px-4 py-2.5">
-        <p class="truncate font-medium text-slate-800 dark:text-slate-200" :title="item.file.name">{{ item.file.name }}</p>
+        <div class="flex items-start justify-between gap-2">
+          <p class="min-w-0 wrap-anywhere text-ui font-medium text-slate-800 dark:text-slate-200">{{ item.file.name }}</p>
+          <span class="program-status shrink-0" :class="item.saving ? 'status-blue' : uploadStates[item.status].color">
+            {{ item.saving ? 'Menyimpan' : uploadStates[item.status].label }}
+          </span>
+        </div>
 
         <p class="mt-1 flex items-start gap-1.5 text-xs text-neutral-600 dark:text-slate-400">
-          <PhWarningOctagon v-if="item.status === 'failed'" class="size-4 shrink-0 text-rose-600 dark:text-rose-400" weight="fill" aria-hidden="true" />
-          <PhWarning v-else-if="['review', 'duplicate'].includes(item.status)" class="size-4 shrink-0 text-amber-600 dark:text-amber-400" weight="fill" aria-hidden="true" />
-          <PhCheckCircle v-else-if="item.status === 'matched'" class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" weight="fill" aria-hidden="true" />
-          <PhInfo v-else class="size-4 shrink-0 text-blue-600 dark:text-blue-400" weight="fill" aria-hidden="true" />
           <span class="min-w-0 flex-1 wrap-anywhere">{{ statusText(item) }}</span>
           <button
             v-if="item.status === 'failed' && canRetry(item)"
@@ -86,7 +89,7 @@
               <button
                 v-if="canRetry(item)"
                 type="button"
-                class="h-8 px-1.5 text-xs text-neutral-600 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                class="kumo-action kumo-ghost px-1.5 text-xs"
                 :disabled="item.saving"
                 @click="retry(item)"
               >
@@ -94,7 +97,7 @@
               </button>
               <button
                 type="button"
-                class="h-8 px-1.5 text-xs text-neutral-600 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                class="kumo-action kumo-ghost px-1.5 text-xs"
                 :disabled="item.saving"
                 @click="skip(item)"
               >
@@ -102,7 +105,7 @@
               </button>
               <button
                 type="button"
-                class="btn-save"
+                class="btn-save min-h-8 px-2.5 py-1"
                 :disabled="!canSave(item)"
                 @click="saveChoice(item)"
               >
@@ -117,12 +120,23 @@
 </template>
 
 <script setup>
-import { PhX, PhCloudArrowUp, PhWarning, PhWarningOctagon, PhCheckCircle, PhInfo } from '@phosphor-icons/vue';
+import { PhX } from '@phosphor-icons/vue';
 import { ref, computed, watch } from 'vue';
 
 import { useTaxStore, formatRupiah } from '../../store/taxStore';
 import { useDocumentUploadQueue } from '../../store/documentUploadQueue';
 import ProgramPicker from './ProgramPicker.vue';
+import UploadProgress from '../ui/UploadProgress.vue';
+
+const uploadStates = {
+  pending: { label: 'Menunggu', color: 'status-amber' },
+  processing: { label: 'Diproses', color: 'status-blue' },
+  matched: { label: 'Tersimpan', color: 'status-green' },
+  duplicate: { label: 'Sudah ada', color: 'status-neutral' },
+  review: { label: 'Perlu dipilih', color: 'status-amber' },
+  failed: { label: 'Gagal', color: 'status-red' },
+  skipped: { label: 'Dilewati', color: 'status-neutral' },
+};
 
 const TYPE_OPTIONS = [
   { value: 'invoice', label: 'Invoice' },
@@ -139,7 +153,7 @@ const isAllFinished = computed(() => counts.value.total > 0 && counts.value.fini
 const headline = computed(() => {
   const c = counts.value;
   if (queue.isProcessing) {
-    return `Memproses ${c.finished + (c.review || 0) + 1} dari ${c.total} berkas…`;
+    return `${c.finished + (c.review || 0)} dari ${c.total} berkas diproses`;
   }
   const parts = [
     c.matched && `${c.matched} masuk ke program`,

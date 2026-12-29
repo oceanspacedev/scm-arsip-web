@@ -14,7 +14,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          class="data-control inline-flex shrink-0 cursor-pointer items-center gap-2 hover:bg-neutral-50 dark:hover:bg-slate-800"
+          class="kumo-action kumo-action-lg"
           :disabled="isSaving"
           @click="resetToDefaults"
         >
@@ -35,12 +35,12 @@
     <!-- Search & Mobile Role Switcher -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
       <div class="relative w-full sm:max-w-[450px]">
-        <PhMagnifyingGlass class="pointer-events-none absolute top-3 left-3 size-4 text-neutral-500 dark:text-slate-400" aria-hidden="true" />
+        <PhMagnifyingGlass class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-500 dark:text-slate-400" aria-hidden="true" />
         <input
           v-model="searchQuery"
           type="text"
           placeholder="Cari izin..."
-          class="data-control w-full pl-9 pr-16 placeholder:text-neutral-500 dark:placeholder:text-slate-400"
+          class="data-control toolbar-control w-full pl-9 pr-16 placeholder:text-neutral-500 dark:placeholder:text-slate-400"
         />
         <button
           v-if="searchQuery"
@@ -153,7 +153,7 @@
       <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800">
         <div class="min-w-0">
           <p class="font-medium text-slate-800 dark:text-slate-200">{{ activeRoleObj?.label }}</p>
-          <p class="text-xs text-slate-400 truncate">{{ activeRoleObj?.description }}</p>
+          <p class="text-xs text-slate-400 wrap-anywhere">{{ activeRoleObj?.description }}</p>
         </div>
         <div v-if="activeMobileRole !== 'Admin SCM'" class="flex items-center gap-1.5 shrink-0 text-xs">
           <button

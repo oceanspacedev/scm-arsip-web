@@ -2,7 +2,7 @@
   <main class="relative flex min-h-svh flex-col items-center bg-neutral-50 px-4 pt-16 pb-6 text-sm text-slate-800 transition-colors sm:pb-16 dark:bg-[#090d16] dark:text-slate-200">
     <button
       type="button"
-      class="absolute top-4 right-4 h-10 cursor-pointer rounded-lg border border-neutral-200 bg-white px-3 text-xs text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+      class="kumo-action absolute top-4 right-4 size-9 px-0"
       :aria-label="isDark ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'"
       @click="toggleDark()"
     >
@@ -99,7 +99,7 @@
         <button
           type="button"
           :disabled="isLoading"
-          class="h-11 w-full cursor-pointer rounded-lg border border-slate-300 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-70 dark:border-slate-700 dark:text-white dark:hover:bg-slate-800"
+          class="kumo-action kumo-action-lg min-h-10 w-full text-sm"
           @click="loginTab = loginTab === 'password' ? 'whatsapp' : 'password'; errorMessage = ''"
         >
           {{ loginTab === 'password' ? 'Masuk dengan WhatsApp' : 'Masuk dengan email' }}
@@ -166,7 +166,7 @@ import {
 import { useTaxStore } from '../store/taxStore';
 
 const inputClass = 'h-11 w-full rounded-lg border border-neutral-200 bg-white px-3.5 text-base text-neutral-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-hidden sm:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white';
-const submitClass = 'btn-save h-11 w-full';
+const submitClass = 'btn-save min-h-10 w-full text-sm';
 
 const isDark = useDark({
   selector: 'html',
