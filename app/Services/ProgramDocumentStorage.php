@@ -52,15 +52,33 @@ class ProgramDocumentStorage
 
     public static function localPath(string $path): string
     {
-        $name = basename($path);
+        $normalized = ltrim(str_replace('\\', '/', trim($path)), '/');
+        $name = basename($normalized);
         $private = Storage::disk('arsip_documents')->path($name);
 
-        return is_file($private) ? $private : public_path(self::LOCAL_DIR.'/'.$name);
+        if (is_file($private)) {
+            return $private;
+        }
+
+        $legacyPublic = public_path(self::LOCAL_DIR.'/'.$name);
+        if (is_file($legacyPublic)) {
+            return $legacyPublic;
+        }
+
+        if ($normalized !== '' && !str_contains($normalized, '..')) {
+            $publicRoot = realpath(public_path());
+            $candidate = realpath(public_path($normalized));
+            if ($publicRoot && $candidate && str_starts_with($candidate, $publicRoot . DIRECTORY_SEPARATOR) && is_file($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return $legacyPublic;
     }
 
     public static function isInS3(?string $path): bool
     {
-        return str_starts_with((string) $path, self::S3_PREFIX);
+        return str_starts_with(ltrim((string) $path, '/'), self::S3_PREFIX);
     }
 
     /**
@@ -75,7 +93,7 @@ class ProgramDocumentStorage
         }
 
         if (self::isInS3($path)) {
-            return (new SeaweedStorageService())->getObject($path);
+            return (new SeaweedStorageService())->getObject(ltrim($path, '/'));
         }
 
         $localPath = self::localPath($path);
@@ -96,7 +114,7 @@ class ProgramDocumentStorage
         }
 
         if (self::isInS3($path)) {
-            (new SeaweedStorageService())->deleteObject($path);
+            (new SeaweedStorageService())->deleteObject(ltrim($path, '/'));
             return;
         }
 

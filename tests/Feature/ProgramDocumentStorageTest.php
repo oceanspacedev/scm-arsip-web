@@ -146,6 +146,34 @@ class ProgramDocumentStorageTest extends ScmApiTestCase
         $this->assertDatabaseMissing('program_documents', ['id' => 'doc-1']);
     }
 
+    public function test_document_file_is_served_from_s3_via_cached_config()
+    {
+        // Simulasikan production saat php artisan config:cache aktif (env() mengembalikan null)
+        $this->setEnv(array_fill_keys(array_keys(self::S3_ENV), null));
+        config()->set('filesystems.disks.s3', [
+            'key' => 'cached-key',
+            'secret' => 'cached-secret',
+            'region' => 'us-east-1',
+            'bucket' => 'SCM',
+            'endpoint' => 'https://s3.cached.test',
+            'url' => 'https://s3.cached.test/scm',
+            'use_path_style_endpoint' => true,
+        ]);
+        Http::fake(['s3.cached.test/*' => Http::response('%PDF-cached', 200, ['Content-Type' => 'application/pdf'])]);
+        ProgramDocument::create([
+            'id' => 'doc-cached',
+            'program_id' => '1',
+            'type' => 'invoice',
+            'file_name' => 'INV.pdf',
+            'file_path' => 'dokumen_program/1/doc_cached.pdf',
+        ]);
+
+        $res = $this->get('/api/programs/1/documents/doc-cached/file');
+
+        $res->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertSame('%PDF-cached', $res->getContent());
+    }
+
     public function test_program_listing_gives_each_document_a_file_url()
     {
         ProgramDocument::create(['id' => 'doc-s3', 'program_id' => '1', 'type' => 'memo', 'file_name' => 'a.pdf', 'file_path' => 'dokumen_program/1/a.pdf']);
